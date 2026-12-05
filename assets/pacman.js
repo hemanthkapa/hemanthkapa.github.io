@@ -7,20 +7,33 @@
   }
   
   const isMobile = window.innerWidth < 600;
-  const maxGhosts = isMobile ? 1 : 2;
+  const maxGhosts = isMobile ? 2 : 3;
   const pixelSize = 2;
   const gridSize = 14;
   const spriteSize = gridSize * pixelSize;
   
-  function createPixelGhost(color, eyeDirection) {
+  const activeGhosts = [];
+  const occupiedEdges = new Set(); // Track which edge segments are occupied
+  
+  function createPixelGhost(color, eyeDirection, isClickable) {
+    const container = document.createElement('div');
+    container.style.cssText = 'position:fixed;z-index:9999;opacity:0;';
+    container.style.pointerEvents = isClickable ? 'auto' : 'none';
+    if (isClickable) {
+      container.style.cursor = 'pointer';
+      container.setAttribute('role', 'button');
+      container.setAttribute('tabindex', '0');
+      container.setAttribute('aria-label', 'Play Pac-Man');
+    }
+    
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', spriteSize);
     svg.setAttribute('height', spriteSize);
     svg.setAttribute('viewBox', `0 0 ${gridSize} ${gridSize}`);
     svg.setAttribute('shape-rendering', 'crispEdges');
-    svg.style.cssText = 'position:fixed;pointer-events:none;z-index:9999;transition:opacity 0.5s;opacity:0;image-rendering:pixelated;image-rendering:crisp-edges;';
+    svg.style.cssText = 'display:block;image-rendering:pixelated;image-rendering:crisp-edges;';
     
-    // Original ghost body design (rounded dome, wavy skirt)
+    // Original ghost body design
     const bodyPixels = [
       '    xxxxxx    ',
       '  xxxxxxxxxx  ',
@@ -38,7 +51,6 @@
       'xx    xx    xx'
     ];
     
-    // Frame 2 for skirt animation
     const bodyPixels2 = [
       '    xxxxxx    ',
       '  xxxxxxxxxx  ',
@@ -59,7 +71,6 @@
     const group1 = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     const group2 = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     
-    // Helper to draw body
     function drawBody(group, pixels) {
       pixels.forEach((row, y) => {
         row.split('').forEach((cell, x) => {
@@ -76,14 +87,11 @@
       });
     }
     
-    // Helper to draw eyes based on direction
     function drawEyes(group, direction) {
-      // Large white eyeballs (4x5)
       const leftEyeX = 2;
       const rightEyeX = 9;
       const eyeY = 4;
       
-      // Draw left eyeball
       for (let dy = 0; dy < 5; dy++) {
         for (let dx = 0; dx < 4; dx++) {
           const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -96,7 +104,6 @@
         }
       }
       
-      // Draw right eyeball
       for (let dy = 0; dy < 5; dy++) {
         for (let dx = 0; dx < 4; dx++) {
           const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -109,7 +116,6 @@
         }
       }
       
-      // Position pupils based on direction
       let leftPupilX = leftEyeX + 1;
       let leftPupilY = eyeY + 1;
       let rightPupilX = rightEyeX + 1;
@@ -129,7 +135,6 @@
         rightPupilY = eyeY + 2;
       }
       
-      // Draw pupils (2x2 blue)
       for (let dy = 0; dy < 2; dy++) {
         for (let dx = 0; dx < 2; dx++) {
           const rect1 = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -159,51 +164,73 @@
     
     svg.appendChild(group1);
     svg.appendChild(group2);
+    container.appendChild(svg);
     
-    // Animate between frames (slower)
+    // Add speech bubble if clickable
+    if (isClickable) {
+      const bubble = document.createElement('div');
+      bubble.style.cssText = `
+        position:absolute;
+        background:#fff;
+        border:2px solid #1a1a1a;
+        padding:2px 4px;
+        font-family:'EB Garamond',serif;
+        font-size:9px;
+        white-space:nowrap;
+        pointer-events:none;
+        font-style:italic;
+        color:#1a1a1a;
+      `;
+      bubble.textContent = 'press me';
+      bubble.className = 'speech-bubble';
+      container.appendChild(bubble);
+    }
+    
     group2.style.display = 'none';
     let frame = 0;
-    setInterval(() => {
+    const animInterval = setInterval(() => {
       frame = 1 - frame;
       group1.style.display = frame === 0 ? 'block' : 'none';
       group2.style.display = frame === 1 ? 'block' : 'none';
     }, 500);
     
-    return svg;
+    container.dataset.animInterval = animInterval;
+    
+    return container;
   }
   
-  const ghostColors = [
-    '#FF0000',  // Red
-    '#FFB8FF',  // Pink
-    '#00FFFF',  // Cyan
-    '#FFB852'   // Orange
-  ];
-  const activeGhosts = [];
+  const ghostColors = ['#FF0000', '#FFB8FF', '#00FFFF', '#FFB852'];
   
   function getEdgePosition() {
-    const edge = Math.floor(Math.random() * 4); // 0=top, 1=right, 2=bottom, 3=left
+    const edge = Math.floor(Math.random() * 4);
     const w = window.innerWidth;
     const h = window.innerHeight;
     const inset = 8;
     
+    // Check if edge is occupied
+    const edgeKey = `edge-${edge}`;
+    if (occupiedEdges.has(edgeKey)) {
+      return null; // Edge occupied, try again later
+    }
+    
     let startPos, peekPos, endPos, rotation, eyeDirection;
     
     switch(edge) {
-      case 0: // top - hangs upside down from ceiling
+      case 0: // top
         const topX1 = w * 0.2 + Math.random() * (w * 0.3);
         const topX2 = w * 0.5 + Math.random() * (w * 0.3);
         eyeDirection = topX2 > topX1 ? 'right' : 'left';
-        rotation = 180; // Upside down
+        rotation = 180;
         
         startPos = { x: topX1, y: -spriteSize };
         peekPos = { x: topX1, y: inset };
         endPos = { x: topX2, y: inset };
         break;
         
-      case 1: // right - stays upright, looks left into page
+      case 1: // right
         const rightY1 = h * 0.2 + Math.random() * (h * 0.3);
         const rightY2 = h * 0.4 + Math.random() * (h * 0.4);
-        eyeDirection = 'left'; // Looks into page
+        eyeDirection = 'left';
         rotation = 0;
         
         startPos = { x: w, y: rightY1 };
@@ -211,7 +238,7 @@
         endPos = { x: w - spriteSize - inset, y: rightY2 };
         break;
         
-      case 2: // bottom - stays upright, rises up
+      case 2: // bottom
         const botX1 = w * 0.2 + Math.random() * (w * 0.3);
         const botX2 = w * 0.5 + Math.random() * (w * 0.3);
         eyeDirection = botX2 > botX1 ? 'right' : 'left';
@@ -222,10 +249,10 @@
         endPos = { x: botX2, y: h - spriteSize - inset };
         break;
         
-      case 3: // left - stays upright, looks right into page
+      case 3: // left
         const leftY1 = h * 0.2 + Math.random() * (h * 0.3);
         const leftY2 = h * 0.4 + Math.random() * (h * 0.4);
-        eyeDirection = 'right'; // Looks into page
+        eyeDirection = 'right';
         rotation = 0;
         
         startPos = { x: -spriteSize, y: leftY1 };
@@ -234,63 +261,102 @@
         break;
     }
     
-    return { startPos, peekPos, endPos, rotation, eyeDirection };
+    return { startPos, peekPos, endPos, rotation, eyeDirection, edge };
   }
   
-  function animateGhost(ghost, positions) {
-    const { startPos, peekPos, endPos, rotation } = positions;
+  function animateGhost(ghost, positions, isClickable) {
+    const { startPos, peekPos, endPos, rotation, edge } = positions;
+    const edgeKey = `edge-${edge}`;
     
-    // Much slower timings
-    const peekInDuration = 2000;    // Slow slide in
-    const lingerDuration = 1500;    // Linger when fully visible
-    const glideDuration = 8000 + Math.random() * 4000; // Slow glide (20-40px/s)
-    const lingerEndDuration = 1500; // Linger before leaving
-    const peekOutDuration = 2000;   // Slow slide out
+    occupiedEdges.add(edgeKey);
+    
+    const peekInDuration = 2000;
+    const lingerDuration = 1500;
+    const glideDuration = 8000 + Math.random() * 4000;
+    const lingerEndDuration = 1500;
+    const peekOutDuration = 2000;
     const totalDuration = peekInDuration + lingerDuration + glideDuration + lingerEndDuration + peekOutDuration;
     
-    // Apply rotation for top edge (upside down)
     if (rotation !== 0) {
       ghost.style.transform = `rotate(${rotation}deg)`;
       ghost.style.transformOrigin = 'center center';
+    }
+    
+    // Position speech bubble if clickable
+    const bubble = ghost.querySelector('.speech-bubble');
+    if (bubble) {
+      if (rotation === 180) {
+        // Flip bubble text when ghost is upside down
+        bubble.style.transform = 'rotate(180deg) translateY(-100%)';
+        bubble.style.bottom = '0px';
+        bubble.style.left = '50%';
+        bubble.style.marginLeft = '-20px';
+      } else {
+        bubble.style.top = '-18px';
+        bubble.style.left = '50%';
+        bubble.style.marginLeft = '-20px';
+      }
     }
     
     ghost.style.left = startPos.x + 'px';
     ghost.style.top = startPos.y + 'px';
     
     const startTime = Date.now();
+    let isPaused = false;
+    let pausedAt = 0;
+    let pausedProgress = 0;
+    
+    // Pause on hover for clickable ghost
+    if (isClickable) {
+      ghost.addEventListener('mouseenter', () => {
+        if (!isPaused && Date.now() - startTime > peekInDuration + lingerDuration) {
+          isPaused = true;
+          pausedAt = Date.now();
+          pausedProgress = (pausedAt - startTime) / totalDuration;
+        }
+      });
+      
+      ghost.addEventListener('mouseleave', () => {
+        if (isPaused) {
+          const pauseDuration = Date.now() - pausedAt;
+          startTime = Date.now() - pausedProgress * totalDuration;
+          isPaused = false;
+        }
+      });
+    }
     
     function update() {
+      if (isPaused) {
+        requestAnimationFrame(update);
+        return;
+      }
+      
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / totalDuration, 1);
       
       let currentX, currentY, opacity;
       
       if (elapsed < peekInDuration) {
-        // Slow peek in
         const peekProgress = elapsed / peekInDuration;
         const eased = peekProgress < 0.5 ? 2 * peekProgress * peekProgress : 1 - Math.pow(-2 * peekProgress + 2, 2) / 2;
         currentX = startPos.x + (peekPos.x - startPos.x) * eased;
         currentY = startPos.y + (peekPos.y - startPos.y) * eased;
         opacity = peekProgress;
       } else if (elapsed < peekInDuration + lingerDuration) {
-        // Linger at start
         currentX = peekPos.x;
         currentY = peekPos.y;
         opacity = 1;
       } else if (elapsed < peekInDuration + lingerDuration + glideDuration) {
-        // Slow glide along edge
         const glideProgress = (elapsed - peekInDuration - lingerDuration) / glideDuration;
         const eased = glideProgress < 0.5 ? 2 * glideProgress * glideProgress : 1 - Math.pow(-2 * glideProgress + 2, 2) / 2;
         currentX = peekPos.x + (endPos.x - peekPos.x) * eased;
         currentY = peekPos.y + (endPos.y - peekPos.y) * eased;
         opacity = 1;
       } else if (elapsed < peekInDuration + lingerDuration + glideDuration + lingerEndDuration) {
-        // Linger at end
         currentX = endPos.x;
         currentY = endPos.y;
         opacity = 1;
       } else {
-        // Slow peek out
         const peekOutProgress = (elapsed - peekInDuration - lingerDuration - glideDuration - lingerEndDuration) / peekOutDuration;
         const eased = peekOutProgress < 0.5 ? 2 * peekOutProgress * peekOutProgress : 1 - Math.pow(-2 * peekOutProgress + 2, 2) / 2;
         
@@ -311,7 +377,9 @@
       } else {
         ghost.style.opacity = '0';
         setTimeout(() => {
+          clearInterval(ghost.dataset.animInterval);
           document.body.removeChild(ghost);
+          occupiedEdges.delete(edgeKey);
           const index = activeGhosts.indexOf(ghost);
           if (index > -1) activeGhosts.splice(index, 1);
         }, 500);
@@ -322,32 +390,63 @@
   }
   
   function spawnGhost() {
-    if (activeGhosts.length >= maxGhosts) return;
+    if (activeGhosts.length >= maxGhosts) {
+      setTimeout(spawnGhost, 2000);
+      return;
+    }
     
     const positions = getEdgePosition();
+    if (!positions) {
+      setTimeout(spawnGhost, 2000);
+      return;
+    }
+    
+    // 20% chance of being clickable if no other clickable ghost exists
+    const hasClickableGhost = activeGhosts.some(g => g.dataset.clickable === 'true');
+    const isClickable = !hasClickableGhost && Math.random() < 0.2;
+    
     const color = ghostColors[Math.floor(Math.random() * ghostColors.length)];
-    const ghost = createPixelGhost(color, positions.eyeDirection);
+    const ghost = createPixelGhost(color, positions.eyeDirection, isClickable);
+    
+    if (isClickable) {
+      ghost.dataset.clickable = 'true';
+      ghost.addEventListener('click', () => {
+        window.open('https://www.google.com/logos/2010/pacman10-i.html', '_blank', 'noopener');
+      });
+      ghost.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          window.open('https://www.google.com/logos/2010/pacman10-i.html', '_blank', 'noopener');
+        }
+      });
+    }
+    
     document.body.appendChild(ghost);
     activeGhosts.push(ghost);
     
-    animateGhost(ghost, positions);
+    animateGhost(ghost, positions, isClickable);
     
-    // Much longer gap between appearances
-    const nextDelay = 8000 + Math.random() * 12000;
+    // Staggered spawn times
+    const nextDelay = 3000 + Math.random() * 7000;
     setTimeout(spawnGhost, nextDelay);
   }
   
-  // Start the animation cycle
+  // Start with staggered ghosts
   setTimeout(spawnGhost, 3000);
+  setTimeout(spawnGhost, 6000);
+  if (!isMobile) {
+    setTimeout(spawnGhost, 9000);
+  }
   
-  // Handle window resize
   window.addEventListener('resize', () => {
     activeGhosts.forEach(ghost => {
+      clearInterval(ghost.dataset.animInterval);
       if (ghost.parentNode) {
         document.body.removeChild(ghost);
       }
     });
     activeGhosts.length = 0;
+    occupiedEdges.clear();
     setTimeout(spawnGhost, 2000);
   });
 })();
