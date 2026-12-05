@@ -8,11 +8,25 @@
     <style>
         body {
             font-family: 'EB Garamond', serif;
-            max-width: 480px;
+            max-width: 680px;
             margin: 80px auto;
             padding: 0 20px;
             color: #1a1a1a;
             letter-spacing: 0.01em;
+        }
+        .container {
+            display: flex;
+            gap: 2.5rem;
+            align-items: flex-start;
+        }
+        .content {
+            flex: 1;
+        }
+        .portrait {
+            width: 200px;
+            height: auto;
+            border-radius: 8px;
+            flex-shrink: 0;
         }
         h1 {
             font-size: 1.6rem;
@@ -42,14 +56,11 @@
         nav a:hover {
             text-decoration: underline;
         }
-        .portrait {
-            width: 200px;
-            height: auto;
-            border-radius: 8px;
-            margin: 0 auto 2rem;
-            display: block;
-        }
         @media (max-width: 600px) {
+            .container {
+                flex-direction: column;
+                align-items: center;
+            }
             .portrait {
                 width: 160px;
             }
@@ -57,18 +68,22 @@
     </style>
 </head>
 <body>
-    <img src="assets/hemanth-portrait.jpg" alt="Hemanth Kapa" class="portrait">
-    <h1 id="name">Hemanth Kapa</h1>
-    <p>I mainly live in Carlisle, PA.</p>
-    <nav>
-        <a href="about.html">About</a>
-        <a href="writings/">Writings</a>
-        <a href="reading.html">Reading</a>
-        <a href="photography.html">Photography</a>
-        <a href="scrapbook.html">Scrapbook</a>
-    </nav>
-    <p><a href="mailto:kapahemanthsg@gmail.com">Reach out to me</a> · <a href="https://github.com/hemanthkapa" target="_blank">GitHub</a></p>
-    <blockquote>"Rather than love, than money, than fame, give me truth." — Thoreau</blockquote>
+    <div class="container">
+        <div class="content">
+            <h1 id="name">Hemanth Kapa</h1>
+            <p>I mainly live in Carlisle, PA.</p>
+            <nav>
+                <a href="about.html">About</a>
+                <a href="writings/">Writings</a>
+                <a href="reading.html">Reading</a>
+                <a href="photography.html">Photography</a>
+                <a href="scrapbook.html">Scrapbook</a>
+            </nav>
+            <p><a href="mailto:kapahemanthsg@gmail.com">Reach out to me</a> · <a href="https://github.com/hemanthkapa" target="_blank">GitHub</a></p>
+            <blockquote>"Rather than love, than money, than fame, give me truth." — Thoreau</blockquote>
+        </div>
+        <img src="assets/hemanth-portrait.jpg" alt="Hemanth Kapa" class="portrait">
+    </div>
     <script>
         (function () {
             var nameEl = document.getElementById('name');
