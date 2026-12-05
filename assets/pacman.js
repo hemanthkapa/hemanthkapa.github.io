@@ -8,9 +8,9 @@
   
   const isMobile = window.innerWidth < 600;
   const maxGhosts = isMobile ? 2 : 3;
-  const pixelSize = 2;
-  const gridSize = 14;
-  const spriteSize = gridSize * pixelSize;
+  const spriteSize = isMobile ? 32 : 40;
+  const gridSize = 16;
+  const pixelSize = spriteSize / gridSize;
   
   const activeGhosts = [];
   const occupiedEdges = new Set(); // Track which edge segments are occupied
@@ -18,7 +18,6 @@
   function createPixelGhost(color, eyeDirection, showBubble) {
     const container = document.createElement('div');
     container.style.cssText = 'position:fixed;z-index:9999;opacity:0;';
-    // All creatures are clickable
     container.style.pointerEvents = 'auto';
     container.style.cursor = 'pointer';
     container.setAttribute('role', 'button');
@@ -29,43 +28,115 @@
     svg.setAttribute('width', spriteSize);
     svg.setAttribute('height', spriteSize);
     svg.setAttribute('viewBox', `0 0 ${gridSize} ${gridSize}`);
-    svg.style.cssText = 'display:block;';
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.style.cssText = 'display:block;image-rendering:pixelated;image-rendering:crisp-edges;';
     
-    // Create original spook - simple diamond/kite shape
-    const spook = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-    spook.setAttribute('points', '7,2 11,7 7,12 3,7'); // diamond shape centered
-    spook.setAttribute('fill', color);
-    svg.appendChild(spook);
+    // Bedsheet ghost body - frame 1 (irregular wavy hem)
+    const bodyFrame1 = [
+      '                ',
+      '     oooooo     ',
+      '    oooooooo    ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '   oo..ss..oo   ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '  oooo  oooooo  ',
+      '  ooo    ooooo  ',
+      ' ooo      oooo  ',
+      ' oo        ooo  ',
+      '               '
+    ];
     
-    // Two simple eyes
-    const leftEye = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    const rightEye = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    // Frame 2 (hem sway)
+    const bodyFrame2 = [
+      '                ',
+      '     oooooo     ',
+      '    oooooooo    ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '   oo..ss..oo   ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      ' oooo  oooooo   ',
+      ' ooo    ooooo   ',
+      'ooo      oooo   ',
+      'oo        ooo   ',
+      '                '
+    ];
     
-    // Position eyes based on direction
-    let leftEyeX = 5, leftEyeY = 6;
-    let rightEyeX = 9, rightEyeY = 6;
+    const group1 = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const group2 = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     
-    if (eyeDirection === 'left') {
-      leftEyeX = 4; rightEyeX = 8;
-    } else if (eyeDirection === 'right') {
-      leftEyeX = 6; rightEyeX = 10;
-    } else if (eyeDirection === 'up') {
-      leftEyeY = 5; rightEyeY = 5;
-    } else if (eyeDirection === 'down') {
-      leftEyeY = 7; rightEyeY = 7;
+    function drawFrame(group, pixels) {
+      pixels.forEach((row, y) => {
+        row.split('').forEach((cell, x) => {
+          if (cell === 'o') {
+            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            rect.setAttribute('x', x);
+            rect.setAttribute('y', y);
+            rect.setAttribute('width', 1);
+            rect.setAttribute('height', 1);
+            rect.setAttribute('fill', color);
+            group.appendChild(rect);
+          } else if (cell === 's') {
+            // Shading (darker)
+            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            rect.setAttribute('x', x);
+            rect.setAttribute('y', y);
+            rect.setAttribute('width', 1);
+            rect.setAttribute('height', 1);
+            rect.setAttribute('fill', '#9a9a9a');
+            group.appendChild(rect);
+          } else if (cell === '.') {
+            // Eyes (solid dark ovals)
+            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            rect.setAttribute('x', x);
+            rect.setAttribute('y', y);
+            rect.setAttribute('width', 1);
+            rect.setAttribute('height', 1);
+            rect.setAttribute('fill', '#1a1a1a');
+            group.appendChild(rect);
+          }
+        });
+      });
+      
+      // Adjust eye position based on direction
+      if (eyeDirection === 'left') {
+        const eyes = group.querySelectorAll('rect[fill="#1a1a1a"]');
+        eyes.forEach(eye => {
+          const x = parseInt(eye.getAttribute('x'));
+          eye.setAttribute('x', x - 1);
+        });
+      } else if (eyeDirection === 'right') {
+        const eyes = group.querySelectorAll('rect[fill="#1a1a1a"]');
+        eyes.forEach(eye => {
+          const x = parseInt(eye.getAttribute('x'));
+          eye.setAttribute('x', x + 1);
+        });
+      }
     }
     
-    leftEye.setAttribute('cx', leftEyeX);
-    leftEye.setAttribute('cy', leftEyeY);
-    leftEye.setAttribute('r', '1.2');
-    leftEye.setAttribute('fill', '#1a1a1a');
-    svg.appendChild(leftEye);
+    drawFrame(group1, bodyFrame1);
+    drawFrame(group2, bodyFrame2);
     
-    rightEye.setAttribute('cx', rightEyeX);
-    rightEye.setAttribute('cy', rightEyeY);
-    rightEye.setAttribute('r', '1.2');
-    rightEye.setAttribute('fill', '#1a1a1a');
-    svg.appendChild(rightEye);
+    svg.appendChild(group1);
+    svg.appendChild(group2);
+    
+    // Animate between frames
+    group2.style.display = 'none';
+    let frame = 0;
+    setInterval(() => {
+      frame = 1 - frame;
+      group1.style.display = frame === 0 ? 'block' : 'none';
+      group2.style.display = frame === 1 ? 'block' : 'none';
+    }, 400);
     
     container.appendChild(svg);
     
@@ -100,7 +171,7 @@
     return container;
   }
   
-  const ghostColors = ['#8b7d6b', '#9a8c7e', '#7a9ea0', '#a89080'];
+  const ghostColors = ['#f5f5f0', '#c8d5c0', '#d4a89a', '#a8b5c7']; // off-white, sage, dusty terracotta, slate blue
   let isFirstGhost = true;
   
   function getEdgePosition() {

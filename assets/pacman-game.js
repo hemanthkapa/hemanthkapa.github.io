@@ -49,9 +49,9 @@
   };
   
   let ghosts = [
-    { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#8b7d6b', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
-    { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#9a8c7e', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
-    { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#7a9ea0', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
+    { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#f5f5f0', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
+    { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#c8d5c0', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
+    { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#d4a89a', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
   ];
   
   let gameStartTime = Date.now();
@@ -211,28 +211,41 @@
       drawY = g.y + (g.targetY - g.y) * g.moveProgress;
     }
     
-    const gx = drawX * tileSize + tileSize/2;
-    const gy = drawY * tileSize + tileSize/2;
-    const size = tileSize * 0.75;
+    const gx = drawX * tileSize;
+    const gy = drawY * tileSize;
+    const pixelSize = tileSize / 16;
     
-    // Draw original spook - simple diamond/kite shape with tail
-    ctx.fillStyle = g.color;
-    ctx.beginPath();
-    ctx.moveTo(gx, gy - size/2);        // top
-    ctx.lineTo(gx + size/3, gy);        // right
-    ctx.lineTo(gx, gy + size/2);        // bottom
-    ctx.lineTo(gx - size/3, gy);        // left
-    ctx.closePath();
-    ctx.fill();
+    // Bedsheet ghost sprite (simplified from home page)
+    const body = [
+      '     oooooo     ',
+      '    oooooooo    ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '   oo..ss..oo   ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '   oooooooooo   ',
+      '  oooo  oooooo  ',
+      '  ooo    ooooo  ',
+      ' ooo      oooo  ',
+      ' oo        ooo  '
+    ];
     
-    // Two simple eyes
-    ctx.fillStyle = '#1a1a1a';
-    ctx.beginPath();
-    ctx.arc(gx - 3, gy - 2, 2, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(gx + 3, gy - 2, 2, 0, 2 * Math.PI);
-    ctx.fill();
+    body.forEach((row, y) => {
+      row.split('').forEach((cell, x) => {
+        if (cell === 'o') {
+          ctx.fillStyle = g.color;
+          ctx.fillRect(gx + x * pixelSize, gy + y * pixelSize, pixelSize, pixelSize);
+        } else if (cell === 's') {
+          ctx.fillStyle = '#9a9a9a';
+          ctx.fillRect(gx + x * pixelSize, gy + y * pixelSize, pixelSize, pixelSize);
+        } else if (cell === '.') {
+          ctx.fillStyle = '#1a1a1a';
+          ctx.fillRect(gx + x * pixelSize, gy + y * pixelSize, pixelSize, pixelSize);
+        }
+      });
+    });
   }
   
   function movePlayer(deltaTime) {
@@ -454,9 +467,9 @@
     };
     
     ghosts = [
-      { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#8b7d6b', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
-      { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#9a8c7e', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
-      { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#7a9ea0', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
+      { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#f5f5f0', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
+      { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#c8d5c0', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
+      { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#d4a89a', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
     ];
     
     gameStartTime = Date.now();
