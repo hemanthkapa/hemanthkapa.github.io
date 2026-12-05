@@ -36,12 +36,12 @@
     const canvas = document.createElement('canvas');
     canvas.width = spriteSize;
     canvas.height = spriteSize;
-    canvas.style.cssText = \`display:block;width:\${spriteSize}px;height:\${spriteSize}px;image-rendering:pixelated;image-rendering:crisp-edges;\`;
+    canvas.style.cssText = `display:block;width:${spriteSize}px;height:${spriteSize}px;image-rendering:pixelated;image-rendering:crisp-edges;`;
     container.appendChild(canvas);
     
     if (showBubble) {
       const bubble = document.createElement('div');
-      bubble.style.cssText = \`position:absolute;background:#fff;border:1px solid #1a1a1a;padding:4px 8px;font-family:'EB Garamond',serif;font-size:13px;white-space:nowrap;pointer-events:none;font-style:italic;color:#1a1a1a;box-shadow:1px 1px 3px rgba(0,0,0,0.1);opacity:0;transition:opacity 0.4s ease;\`;
+      bubble.style.cssText = `position:absolute;background:#fff;border:1px solid #1a1a1a;padding:4px 8px;font-family:'EB Garamond',serif;font-size:13px;white-space:nowrap;pointer-events:none;font-style:italic;color:#1a1a1a;box-shadow:1px 1px 3px rgba(0,0,0,0.1);opacity:0;transition:opacity 0.4s ease;`;
       bubble.textContent = 'press me';
       bubble.className = 'speech-bubble';
       container.appendChild(bubble);
@@ -55,8 +55,8 @@
     do {
       edge = Math.floor(Math.random() * 4);
       position = Math.floor(Math.random() * 100);
-      const spawnKey = \`\${edge}-\${Math.floor(position / 20)}\`;
-      if (spawnKey !== lastSpawnKey && !occupiedEdges.has(\`edge-\${edge}\`)) {
+      const spawnKey = `${edge}-${Math.floor(position / 20)}`;
+      if (spawnKey !== lastSpawnKey && !occupiedEdges.has(`edge-${edge}`)) {
         lastSpawnKey = spawnKey;
         break;
       }
@@ -111,7 +111,7 @@
   
   function animateCreature(container, creatureType, positions) {
     const { startPos, peekPos, endPos, rotation, flipH, edge } = positions;
-    const edgeKey = \`edge-\${edge}\`;
+    const edgeKey = `edge-${edge}`;
     occupiedEdges.add(edgeKey);
     
     const canvas = container.querySelector('canvas'), ctx = canvas.getContext('2d');
