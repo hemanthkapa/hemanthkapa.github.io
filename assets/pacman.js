@@ -10,50 +10,12 @@
   const maxGhosts = isMobile ? 1 : 2;
   const spriteSize = 22;
   
-  // Create SVG sprites
-  function createPacman() {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('width', spriteSize);
-    svg.setAttribute('height', spriteSize);
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.style.cssText = 'position:fixed;pointer-events:none;z-index:9999;transition:opacity 0.5s,transform 0.1s;opacity:0;';
-    
-    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    circle.setAttribute('cx', '12');
-    circle.setAttribute('cy', '12');
-    circle.setAttribute('r', '10');
-    circle.setAttribute('fill', '#ffd700');
-    
-    const mouth = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    mouth.setAttribute('d', 'M12,12 L22,7 L22,17 Z');
-    mouth.setAttribute('fill', '#1a1a1a');
-    mouth.style.animation = 'chomp 0.3s infinite';
-    
-    svg.appendChild(circle);
-    svg.appendChild(mouth);
-    
-    // Add chomp animation
-    if (!document.getElementById('pacman-chomp-style')) {
-      const style = document.createElement('style');
-      style.id = 'pacman-chomp-style';
-      style.textContent = `
-        @keyframes chomp {
-          0%, 100% { d: path('M12,12 L22,7 L22,17 Z'); }
-          50% { d: path('M12,12 L22,12 L22,12 Z'); }
-        }
-      `;
-      document.head.appendChild(style);
-    }
-    
-    return svg;
-  }
-  
   function createGhost(color) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', spriteSize);
     svg.setAttribute('height', spriteSize);
     svg.setAttribute('viewBox', '0 0 24 24');
-    svg.style.cssText = 'position:fixed;pointer-events:none;z-index:9999;transition:opacity 0.5s;opacity:0;';
+    svg.style.cssText = 'position:fixed;pointer-events:none;z-index:9999;transition:opacity 0.3s;opacity:0;';
     
     // Body
     const body = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -95,48 +57,49 @@
   }
   
   const ghostColors = ['#ff0000', '#ffb8ff', '#00ffff', '#ffb852'];
-  const activeSprites = [];
-  let pacmanElement = null;
+  const activeGhosts = [];
   
-  function getRandomEdgePoint() {
+  function getEdgePosition() {
     const edge = Math.floor(Math.random() * 4); // 0=top, 1=right, 2=bottom, 3=left
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const peekAmount = spriteSize * 0.4; // Only peek in slightly
+    
+    let startPos, endPos, rotation;
     
     switch(edge) {
-      case 0: // top
-        return { x: Math.random() * w, y: -spriteSize, edge: 'top' };
-      case 1: // right
-        return { x: w + spriteSize, y: Math.random() * h, edge: 'right' };
-      case 2: // bottom
-        return { x: Math.random() * w, y: h + spriteSize, edge: 'bottom' };
-      case 3: // left
-        return { x: -spriteSize, y: Math.random() * h, edge: 'left' };
+      case 0: // top - slides horizontally
+        startPos = { x: Math.random() * (w * 0.3), y: -spriteSize + peekAmount };
+        endPos = { x: w - Math.random() * (w * 0.3), y: -spriteSize + peekAmount };
+        rotation = 0;
+        break;
+      case 1: // right - slides vertically
+        startPos = { x: w - peekAmount, y: Math.random() * (h * 0.3) };
+        endPos = { x: w - peekAmount, y: h - Math.random() * (h * 0.3) };
+        rotation = -90;
+        break;
+      case 2: // bottom - slides horizontally
+        startPos = { x: Math.random() * (w * 0.3), y: h - peekAmount };
+        endPos = { x: w - Math.random() * (w * 0.3), y: h - peekAmount };
+        rotation = 180;
+        break;
+      case 3: // left - slides vertically
+        startPos = { x: -spriteSize + peekAmount, y: Math.random() * (h * 0.3) };
+        endPos = { x: -spriteSize + peekAmount, y: h - Math.random() * (h * 0.3) };
+        rotation = 90;
+        break;
     }
-  }
-  
-  function getTargetPoint(startEdge) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const margin = 100;
     
-    // Move inward from edge
-    switch(startEdge) {
-      case 'top':
-        return { x: Math.random() * w, y: Math.random() * margin + margin };
-      case 'right':
-        return { x: w - margin - Math.random() * margin, y: Math.random() * h };
-      case 'bottom':
-        return { x: Math.random() * w, y: h - margin - Math.random() * margin };
-      case 'left':
-        return { x: Math.random() * margin + margin, y: Math.random() * h };
-    }
+    return { startPos, endPos, rotation, edge };
   }
   
-  function animateSprite(sprite, start, target, duration, onComplete) {
-    sprite.style.left = start.x + 'px';
-    sprite.style.top = start.y + 'px';
-    sprite.style.opacity = '0';
+  function animateGhost(ghost, positions) {
+    const { startPos, endPos, rotation } = positions;
+    const duration = 4000 + Math.random() * 3000;
+    
+    ghost.style.transform = `rotate(${rotation}deg)`;
+    ghost.style.left = startPos.x + 'px';
+    ghost.style.top = startPos.y + 'px';
     
     const startTime = Date.now();
     
@@ -149,23 +112,27 @@
         ? 2 * progress * progress 
         : 1 - Math.pow(-2 * progress + 2, 2) / 2;
       
-      sprite.style.left = (start.x + (target.x - start.x) * eased) + 'px';
-      sprite.style.top = (start.y + (target.y - start.y) * eased) + 'px';
+      ghost.style.left = (startPos.x + (endPos.x - startPos.x) * eased) + 'px';
+      ghost.style.top = (startPos.y + (endPos.y - startPos.y) * eased) + 'px';
       
       // Fade in then out
-      if (progress < 0.3) {
-        sprite.style.opacity = (progress / 0.3).toString();
-      } else if (progress > 0.7) {
-        sprite.style.opacity = ((1 - progress) / 0.3).toString();
+      if (progress < 0.2) {
+        ghost.style.opacity = (progress / 0.2).toString();
+      } else if (progress > 0.8) {
+        ghost.style.opacity = ((1 - progress) / 0.2).toString();
       } else {
-        sprite.style.opacity = '1';
+        ghost.style.opacity = '1';
       }
       
       if (progress < 1) {
         requestAnimationFrame(update);
       } else {
-        sprite.style.opacity = '0';
-        if (onComplete) onComplete();
+        ghost.style.opacity = '0';
+        setTimeout(() => {
+          document.body.removeChild(ghost);
+          const index = activeGhosts.indexOf(ghost);
+          if (index > -1) activeGhosts.splice(index, 1);
+        }, 300);
       }
     }
     
@@ -173,87 +140,33 @@
   }
   
   function spawnGhost() {
-    if (activeSprites.length >= maxGhosts) return;
+    if (activeGhosts.length >= maxGhosts) return;
     
     const color = ghostColors[Math.floor(Math.random() * ghostColors.length)];
     const ghost = createGhost(color);
     document.body.appendChild(ghost);
-    activeSprites.push(ghost);
+    activeGhosts.push(ghost);
     
-    const start = getRandomEdgePoint();
-    const target = getTargetPoint(start.edge);
-    const duration = 3000 + Math.random() * 2000;
+    const positions = getEdgePosition();
+    animateGhost(ghost, positions);
     
-    animateSprite(ghost, start, target, duration, () => {
-      document.body.removeChild(ghost);
-      const index = activeSprites.indexOf(ghost);
-      if (index > -1) activeSprites.splice(index, 1);
-      
-      // Maybe spawn Pac-Man chasing
-      if (Math.random() < 0.3) {
-        setTimeout(spawnPacmanChase, 1000);
-      }
-      
-      // Schedule next ghost
-      setTimeout(spawnGhost, 2000 + Math.random() * 4000);
-    });
-  }
-  
-  function spawnPacmanChase() {
-    if (pacmanElement) return;
-    
-    pacmanElement = createPacman();
-    document.body.appendChild(pacmanElement);
-    
-    const ghostStart = getRandomEdgePoint();
-    const ghostTarget = getTargetPoint(ghostStart.edge);
-    
-    // Pac-Man starts behind ghost
-    const dx = ghostTarget.x - ghostStart.x;
-    const dy = ghostTarget.y - ghostStart.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-    const offset = 60;
-    
-    const pacmanStart = {
-      x: ghostStart.x - (dx / dist) * offset,
-      y: ghostStart.y - (dy / dist) * offset
-    };
-    
-    const pacmanTarget = {
-      x: ghostTarget.x - (dx / dist) * offset,
-      y: ghostTarget.y - (dy / dist) * offset
-    };
-    
-    // Rotate Pac-Man to face direction
-    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-    pacmanElement.style.transform = `rotate(${angle}deg)`;
-    
-    // Create a ghost to chase
-    const color = ghostColors[Math.floor(Math.random() * ghostColors.length)];
-    const ghost = createGhost(color);
-    document.body.appendChild(ghost);
-    
-    const duration = 3000 + Math.random() * 1000;
-    
-    animateSprite(ghost, ghostStart, ghostTarget, duration, () => {
-      document.body.removeChild(ghost);
-    });
-    
-    animateSprite(pacmanElement, pacmanStart, pacmanTarget, duration, () => {
-      document.body.removeChild(pacmanElement);
-      pacmanElement = null;
-    });
+    // Schedule next ghost
+    const nextDelay = 3000 + Math.random() * 5000;
+    setTimeout(spawnGhost, nextDelay);
   }
   
   // Start the animation cycle
-  setTimeout(() => {
-    spawnGhost();
-    
-    // Randomly spawn more ghosts
-    setInterval(() => {
-      if (Math.random() < 0.4) {
-        spawnGhost();
+  setTimeout(spawnGhost, 2000);
+  
+  // Handle window resize
+  window.addEventListener('resize', () => {
+    // Clear all ghosts on resize and restart
+    activeGhosts.forEach(ghost => {
+      if (ghost.parentNode) {
+        document.body.removeChild(ghost);
       }
-    }, 5000);
-  }, 1000);
+    });
+    activeGhosts.length = 0;
+    setTimeout(spawnGhost, 1000);
+  });
 })();
