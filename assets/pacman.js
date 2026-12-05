@@ -171,18 +171,26 @@
       bubble.style.cssText = `
         position:absolute;
         background:#fff;
-        border:2px solid #1a1a1a;
-        padding:3px 6px;
+        border:1px solid #1a1a1a;
+        padding:4px 8px;
         font-family:'EB Garamond',serif;
-        font-size:12px;
+        font-size:13px;
         white-space:nowrap;
         pointer-events:none;
         font-style:italic;
         color:#1a1a1a;
+        box-shadow:1px 1px 3px rgba(0,0,0,0.1);
+        opacity:0;
+        transition:opacity 0.4s ease;
       `;
       bubble.textContent = 'press me';
       bubble.className = 'speech-bubble';
       container.appendChild(bubble);
+      
+      // Fade in bubble after container fades in
+      setTimeout(() => {
+        bubble.style.opacity = '1';
+      }, 300);
     }
     
     group2.style.display = 'none';
@@ -199,6 +207,8 @@
   }
   
   const ghostColors = ['#FF0000', '#FFB8FF', '#00FFFF', '#FFB852'];
+  const activeGhosts = [];
+  let isFirstGhost = true;
   
   function getEdgePosition() {
     const edge = Math.floor(Math.random() * 4);
@@ -412,9 +422,10 @@
       return;
     }
     
-    // 20% chance of showing hint bubble if no other ghost has bubble
+    // First ghost always shows bubble, then 50% chance if no other ghost has bubble
     const hasHintBubble = activeGhosts.some(g => g.dataset.hasBubble === 'true');
-    const showBubble = !hasHintBubble && Math.random() < 0.2;
+    const showBubble = !hasHintBubble && (isFirstGhost || Math.random() < 0.5);
+    if (isFirstGhost) isFirstGhost = false;
     
     const color = ghostColors[Math.floor(Math.random() * ghostColors.length)];
     const ghost = createPixelGhost(color, positions.eyeDirection, showBubble);
@@ -423,14 +434,14 @@
       ghost.dataset.hasBubble = 'true';
     }
     
-    // All ghosts are clickable and open Pac-Man
+    // All ghosts are clickable and open game page
     ghost.addEventListener('click', () => {
-      window.open('https://www.google.com/logos/2010/pacman10-i.html', '_blank', 'noopener');
+      window.location.href = 'pacman.html';
     });
     ghost.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        window.open('https://www.google.com/logos/2010/pacman10-i.html', '_blank', 'noopener');
+        window.location.href = 'pacman.html';
       }
     });
     
