@@ -173,9 +173,9 @@
         position:absolute;
         background:#fff;
         border:2px solid #1a1a1a;
-        padding:2px 4px;
+        padding:3px 6px;
         font-family:'EB Garamond',serif;
-        font-size:9px;
+        font-size:12px;
         white-space:nowrap;
         pointer-events:none;
         font-style:italic;
@@ -282,19 +282,33 @@
       ghost.style.transformOrigin = 'center center';
     }
     
-    // Position speech bubble if clickable
+    // Position speech bubble if clickable - always on page-interior side
     const bubble = ghost.querySelector('.speech-bubble');
     if (bubble) {
-      if (rotation === 180) {
-        // Flip bubble text when ghost is upside down
-        bubble.style.transform = 'rotate(180deg) translateY(-100%)';
-        bubble.style.bottom = '0px';
-        bubble.style.left = '50%';
-        bubble.style.marginLeft = '-20px';
-      } else {
-        bubble.style.top = '-18px';
-        bubble.style.left = '50%';
-        bubble.style.marginLeft = '-20px';
+      // Always keep text upright and readable
+      bubble.style.transform = 'none';
+      
+      switch(edge) {
+        case 0: // Top edge - bubble BELOW ghost (into page)
+          bubble.style.top = spriteSize + 'px';
+          bubble.style.left = '50%';
+          bubble.style.marginLeft = '-25px';
+          break;
+        case 1: // Right edge - bubble to LEFT of ghost (into page)
+          bubble.style.top = '50%';
+          bubble.style.marginTop = '-10px';
+          bubble.style.right = spriteSize + 'px';
+          break;
+        case 2: // Bottom edge - bubble ABOVE ghost (into page)
+          bubble.style.bottom = spriteSize + 'px';
+          bubble.style.left = '50%';
+          bubble.style.marginLeft = '-25px';
+          break;
+        case 3: // Left edge - bubble to RIGHT of ghost (into page)
+          bubble.style.top = '50%';
+          bubble.style.marginTop = '-10px';
+          bubble.style.left = spriteSize + 'px';
+          break;
       }
     }
     
