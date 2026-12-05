@@ -145,8 +145,6 @@
   setInterval(() => { mouthOpen = !mouthOpen; }, 150);
   
   function drawPlayer() {
-    ctx.fillStyle = '#FFD700';
-    
     // Interpolate position for smooth movement
     let drawX = player.x;
     let drawY = player.y;
@@ -172,11 +170,19 @@
     const baseAngle = baseAngles[player.dir];
     const mouthWidth = mouthOpen ? 0.25 * Math.PI : 0.05 * Math.PI;
     
+    // Draw yellow body
+    ctx.fillStyle = '#FFD700';
     ctx.beginPath();
     ctx.moveTo(px, py);
     ctx.arc(px, py, radius, baseAngle + mouthWidth, baseAngle + 2 * Math.PI - mouthWidth);
     ctx.closePath();
     ctx.fill();
+    
+    // Debug: Draw a small red dot at player center to verify position
+    if (window.location.search.includes('debug')) {
+      ctx.fillStyle = 'red';
+      ctx.fillRect(px - 2, py - 2, 4, 4);
+    }
   }
   
   function drawGhost(g) {
@@ -397,8 +403,8 @@
   function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawMaze();
+    drawPlayer();  // Draw player AFTER maze but BEFORE ghosts so it's visible
     ghosts.forEach(drawGhost);
-    drawPlayer();
     
     document.getElementById('score').textContent = `Score: ${score}`;
     document.getElementById('lives').textContent = `Lives: ${lives}`;
