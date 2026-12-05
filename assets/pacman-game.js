@@ -4,8 +4,6 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const tileSize = 20;
-  const cols = 28;
-  const rows = 28;
   
   // Simple original maze layout (1=wall, 0=path, 2=dot)
   const maze = [
@@ -34,17 +32,18 @@
     [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
   ];
   
-  // Pad maze to 28 rows
-  while (maze.length < rows) {
-    maze.push(new Array(cols).fill(1));
-  }
+  const rows = maze.length;
+  const cols = maze[0].length;
+  canvas.width = cols * tileSize;
+  canvas.height = rows * tileSize;
   
   let player = { x: 14, y: 17, dir: 0, nextDir: 0 };
   let ghosts = [
-    { x: 13, y: 11, dir: 0, color: '#FF0000' },
-    { x: 14, y: 11, dir: 0, color: '#FFB8FF' },
-    { x: 15, y: 11, dir: 0, color: '#00FFFF' }
+    { x: 13, y: 11, dir: 0, color: '#FF0000', inHouse: true, releaseTime: 1000 },
+    { x: 14, y: 11, dir: 0, color: '#FFB8FF', inHouse: true, releaseTime: 2000 },
+    { x: 15, y: 11, dir: 0, color: '#00FFFF', inHouse: true, releaseTime: 3000 }
   ];
+  let gameStartTime = Date.now();
   
   let score = 0;
   let lives = 3;
@@ -69,13 +68,59 @@
   }
   
   function drawMaze() {
-    ctx.fillStyle = '#1a1a1a';
+    // Draw walls in minimal ink style - merged soft blocks
+    ctx.fillStyle = '#e8e8e8';
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         if (maze[r][c] === 1) {
-          ctx.fillRect(c * tileSize + 2, r * tileSize + 2, tileSize - 4, tileSize - 4);
-        } else if (maze[r][c] === 2) {
-          ctx.fillStyle = '#1a1a1a';
+          ctx.fillRect(c * tileSize, r * tileSize, tileSize, tileSize);
+        }
+      }
+    }
+    
+    // Draw thin dark outlines around wall regions
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 1;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (maze[r][c] === 1) {
+          const x = c * tileSize;
+          const y = r * tileSize;
+          
+          // Draw borders only where adjacent to non-wall
+          if (r === 0 || maze[r-1][c] !== 1) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + tileSize, y);
+            ctx.stroke();
+          }
+          if (r === rows-1 || maze[r+1][c] !== 1) {
+            ctx.beginPath();
+            ctx.moveTo(x, y + tileSize);
+            ctx.lineTo(x + tileSize, y + tileSize);
+            ctx.stroke();
+          }
+          if (c === 0 || maze[r][c-1] !== 1) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + tileSize);
+            ctx.stroke();
+          }
+          if (c === cols-1 || maze[r][c+1] !== 1) {
+            ctx.beginPath();
+            ctx.moveTo(x + tileSize, y);
+            ctx.lineTo(x + tileSize, y + tileSize);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+    
+    // Draw dots
+    ctx.fillStyle = '#1a1a1a';
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (maze[r][c] === 2) {
           ctx.beginPath();
           ctx.arc(c * tileSize + tileSize/2, r * tileSize + tileSize/2, 2, 0, Math.PI * 2);
           ctx.fill();
@@ -84,25 +129,85 @@
     }
   }
   
+  let mouthOpen = true;
+  setInterval(() => { mouthOpen = !mouthOpen; }, 150);
+  
   function drawPlayer() {
     ctx.fillStyle = '#FFD700';
-    const px = player.x * tileSize;
-    const py = player.y * tileSize;
+    const px = player.x * tileSize + tileSize/2;
+    const py = player.y * tileSize + tileSize/2;
+    const radius = tileSize/2 - 2;
+    
+    // Mouth direction based on player direction
+    const mouthAngles = [
+      [0.7, 5.6],  // up
+      [0.2, 1.8],  // right
+      [2.7, 3.6],  // down
+      [3.9, 5.4]   // left
+    ];
+    
+    const [startAngle, endAngle] = mouthAngles[player.dir];
+    
     ctx.beginPath();
-    ctx.arc(px + tileSize/2, py + tileSize/2, tileSize/2 - 2, 0, Math.PI * 2);
+    if (mouthOpen) {
+      ctx.arc(px, py, radius, startAngle, endAngle);
+      ctx.lineTo(px, py);
+    } else {
+      ctx.arc(px, py, radius, 0, Math.PI * 2);
+    }
     ctx.fill();
   }
   
   function drawGhost(g) {
+    // Draw using same pixel-art style from home page
+    const gx = g.x * tileSize + (tileSize - 14) / 2;
+    const gy = g.y * tileSize + (tileSize - 14) / 2;
+    const pixelSize = 1;
+    
+    // Ghost body pixels (simplified from home page ghosts)
+    const bodyRows = [
+      '    xxxxxx    ',
+      '  xxxxxxxxxx  ',
+      ' xxxxxxxxxxxx ',
+      'xxxxxxxxxxxxxx',
+      'xxxxxxxxxxxxxx',
+      'xxxxxxxxxxxxxx',
+      'xxxxxxxxxxxxxx',
+      'xxxxxxxxxxxxxx',
+      'xxxxxxxxxxxxxx',
+      'xxxxxxxxxxxxxx',
+      'xxxxxxxxxxxxxx',
+      'xxxxxxxxxxxxxx',
+      'xxx  xxxx  xxx',
+      'xx    xx    xx'
+    ];
+    
     ctx.fillStyle = g.color;
-    const gx = g.x * tileSize;
-    const gy = g.y * tileSize;
-    // Simple square ghost
-    ctx.fillRect(gx + 3, gy + 3, tileSize - 6, tileSize - 6);
-    // Eyes
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(gx + 6, gy + 6, 4, 4);
-    ctx.fillRect(gx + 12, gy + 6, 4, 4);
+    bodyRows.forEach((row, y) => {
+      row.split('').forEach((cell, x) => {
+        if (cell === 'x') {
+          ctx.fillRect(gx + x * pixelSize, gy + y * pixelSize, pixelSize, pixelSize);
+        }
+      });
+    });
+    
+    // Eyes (white)
+    ctx.fillStyle = 'white';
+    for (let dy = 0; dy < 5; dy++) {
+      for (let dx = 0; dx < 4; dx++) {
+        ctx.fillRect(gx + 2 + dx, gy + 4 + dy, pixelSize, pixelSize);
+        ctx.fillRect(gx + 9 + dx, gy + 4 + dy, pixelSize, pixelSize);
+      }
+    }
+    
+    // Pupils (blue)
+    ctx.fillStyle = '#0000ff';
+    for (let dy = 0; dy < 2; dy++) {
+      for (let dx = 0; dx < 2; dx++) {
+        ctx.fillRect(gx + 3 + dx, gy + 5 + dy, pixelSize, pixelSize);
+        ctx.fillRect(gx + 10 + dx, gy + 5 + dy, pixelSize, pixelSize);
+      }
+    }
   }
   
   function movePlayer() {
@@ -134,6 +239,14 @@
   }
   
   function moveGhost(g) {
+    // Release from ghost house after delay
+    if (g.inHouse && Date.now() - gameStartTime > g.releaseTime) {
+      g.inHouse = false;
+      g.y = 7; // Exit ghost house
+    }
+    
+    if (g.inHouse) return;
+    
     // Simple AI: pick random valid direction, loosely chase player
     const validDirs = [];
     for (let d = 0; d < 4; d++) {
@@ -263,10 +376,11 @@
     
     player = { x: 14, y: 17, dir: 0, nextDir: 0 };
     ghosts = [
-      { x: 13, y: 11, dir: 0, color: '#FF0000' },
-      { x: 14, y: 11, dir: 0, color: '#FFB8FF' },
-      { x: 15, y: 11, dir: 0, color: '#00FFFF' }
+      { x: 13, y: 11, dir: 0, color: '#FF0000', inHouse: true, releaseTime: 1000 },
+      { x: 14, y: 11, dir: 0, color: '#FFB8FF', inHouse: true, releaseTime: 2000 },
+      { x: 15, y: 11, dir: 0, color: '#00FFFF', inHouse: true, releaseTime: 3000 }
     ];
+    gameStartTime = Date.now();
     score = 0;
     lives = 3;
     dotsEaten = 0;
