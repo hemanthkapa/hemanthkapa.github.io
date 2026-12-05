@@ -37,13 +37,25 @@
   canvas.width = cols * tileSize;
   canvas.height = rows * tileSize;
   
-  let player = { x: 14, y: 17, dir: 0, nextDir: 0 };
+  // Movement speeds (tiles per second)
+  const PLAYER_SPEED = 6.5; // 6-7 tiles/sec
+  const GHOST_SPEED = 4.5;  // 4-5 tiles/sec (70% of player)
+  
+  let player = { 
+    x: 14, y: 17, 
+    dir: 0, nextDir: 0,
+    moveProgress: 0,
+    targetX: 14, targetY: 17
+  };
+  
   let ghosts = [
-    { x: 13, y: 11, dir: 0, color: '#FF0000', inHouse: true, releaseTime: 1000 },
-    { x: 14, y: 11, dir: 0, color: '#FFB8FF', inHouse: true, releaseTime: 2000 },
-    { x: 15, y: 11, dir: 0, color: '#00FFFF', inHouse: true, releaseTime: 3000 }
+    { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#FF0000', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
+    { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#FFB8FF', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
+    { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#00FFFF', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
   ];
+  
   let gameStartTime = Date.now();
+  let lastTime = performance.now();
   
   let score = 0;
   let lives = 3;
@@ -134,8 +146,18 @@
   
   function drawPlayer() {
     ctx.fillStyle = '#FFD700';
-    const px = player.x * tileSize + tileSize/2;
-    const py = player.y * tileSize + tileSize/2;
+    
+    // Interpolate position for smooth movement
+    let drawX = player.x;
+    let drawY = player.y;
+    
+    if (player.x !== player.targetX || player.y !== player.targetY) {
+      drawX = player.x + (player.targetX - player.x) * player.moveProgress;
+      drawY = player.y + (player.targetY - player.y) * player.moveProgress;
+    }
+    
+    const px = drawX * tileSize + tileSize/2;
+    const py = drawY * tileSize + tileSize/2;
     const radius = tileSize/2 - 2;
     
     // Mouth direction based on player direction
@@ -159,9 +181,18 @@
   }
   
   function drawGhost(g) {
+    // Interpolate position for smooth movement
+    let drawX = g.x;
+    let drawY = g.y;
+    
+    if (g.x !== g.targetX || g.y !== g.targetY) {
+      drawX = g.x + (g.targetX - g.x) * g.moveProgress;
+      drawY = g.y + (g.targetY - g.y) * g.moveProgress;
+    }
+    
     // Draw using same pixel-art style from home page
-    const gx = g.x * tileSize + (tileSize - 14) / 2;
-    const gy = g.y * tileSize + (tileSize - 14) / 2;
+    const gx = drawX * tileSize + (tileSize - 14) / 2;
+    const gy = drawY * tileSize + (tileSize - 14) / 2;
     const pixelSize = 1;
     
     // Ghost body pixels (simplified from home page ghosts)
@@ -210,75 +241,116 @@
     }
   }
   
-  function movePlayer() {
-    const [dx, dy] = directions[player.nextDir];
-    const nx = player.x + dx;
-    const ny = player.y + dy;
-    if (canMove(nx, ny)) {
-      player.dir = player.nextDir;
+  function movePlayer(deltaTime) {
+    // Check if at target position (discrete tile)
+    if (player.x === player.targetX && player.y === player.targetY) {
+      // Try to turn if next direction is different
+      const [dx, dy] = directions[player.nextDir];
+      const nx = player.x + dx;
+      const ny = player.y + dy;
+      if (canMove(nx, ny)) {
+        player.dir = player.nextDir;
+      }
+      
+      // Try to continue in current direction
+      const [cx, cy] = directions[player.dir];
+      const mx = player.x + cx;
+      const my = player.y + cy;
+      if (canMove(mx, my)) {
+        player.targetX = mx;
+        player.targetY = my;
+        player.moveProgress = 0;
+        
+        // Wraparound target
+        if (player.targetX < 0) player.targetX = cols - 1;
+        if (player.targetX >= cols) player.targetX = 0;
+      }
     }
     
-    const [cx, cy] = directions[player.dir];
-    const mx = player.x + cx;
-    const my = player.y + cy;
-    if (canMove(mx, my)) {
-      player.x = mx;
-      player.y = my;
+    // Interpolate toward target
+    if (player.x !== player.targetX || player.y !== player.targetY) {
+      player.moveProgress += PLAYER_SPEED * deltaTime;
       
-      // Wraparound
-      if (player.x < 0) player.x = cols - 1;
-      if (player.x >= cols) player.x = 0;
-      
-      // Eat dot
-      if (maze[player.y][player.x] === 2) {
-        maze[player.y][player.x] = 0;
-        score += 10;
-        dotsEaten++;
+      if (player.moveProgress >= 1) {
+        player.x = player.targetX;
+        player.y = player.targetY;
+        player.moveProgress = 0;
+        
+        // Eat dot
+        if (maze[player.y][player.x] === 2) {
+          maze[player.y][player.x] = 0;
+          score += 10;
+          dotsEaten++;
+        }
       }
     }
   }
   
-  function moveGhost(g) {
+  function moveGhost(g, deltaTime) {
     // Release from ghost house after delay
     if (g.inHouse && Date.now() - gameStartTime > g.releaseTime) {
       g.inHouse = false;
-      g.y = 7; // Exit ghost house
+      g.targetY = 7; // Exit ghost house
+      g.y = g.targetY;
     }
     
     if (g.inHouse) return;
     
-    // Simple AI: pick random valid direction, loosely chase player
-    const validDirs = [];
-    for (let d = 0; d < 4; d++) {
-      const [dx, dy] = directions[d];
-      if (canMove(g.x + dx, g.y + dy)) {
-        validDirs.push(d);
+    // Check if at target position
+    if (g.x === g.targetX && g.y === g.targetY) {
+      // Pick next direction
+      const validDirs = [];
+      for (let d = 0; d < 4; d++) {
+        const [dx, dy] = directions[d];
+        const nx = g.x + dx;
+        const ny = g.y + dy;
+        if (canMove(nx, ny)) {
+          validDirs.push(d);
+        }
+      }
+      
+      if (validDirs.length > 0) {
+        // Mix of chase and random behavior
+        // chaseMode ghosts: 40% chase, 60% random
+        // non-chaseMode ghosts: 15% chase, 85% random (mostly wander)
+        const chaseChance = g.chaseMode ? 0.4 : 0.15;
+        
+        if (Math.random() < chaseChance) {
+          // Chase toward player
+          const distToPlayer = validDirs.map(d => {
+            const [dx, dy] = directions[d];
+            const nx = g.x + dx;
+            const ny = g.y + dy;
+            return Math.abs(nx - player.targetX) + Math.abs(ny - player.targetY);
+          });
+          const minDist = Math.min(...distToPlayer);
+          const bestDirs = validDirs.filter((d, i) => distToPlayer[i] === minDist);
+          g.dir = bestDirs[Math.floor(Math.random() * bestDirs.length)];
+        } else {
+          // Random wander
+          g.dir = validDirs[Math.floor(Math.random() * validDirs.length)];
+        }
+        
+        const [dx, dy] = directions[g.dir];
+        g.targetX = g.x + dx;
+        g.targetY = g.y + dy;
+        g.moveProgress = 0;
+        
+        // Wraparound target
+        if (g.targetX < 0) g.targetX = cols - 1;
+        if (g.targetX >= cols) g.targetX = 0;
       }
     }
     
-    if (validDirs.length > 0) {
-      // 30% chance to move toward player
-      if (Math.random() < 0.3) {
-        const distToPlayer = validDirs.map(d => {
-          const [dx, dy] = directions[d];
-          const nx = g.x + dx;
-          const ny = g.y + dy;
-          return Math.abs(nx - player.x) + Math.abs(ny - player.y);
-        });
-        const minDist = Math.min(...distToPlayer);
-        const bestDirs = validDirs.filter((d, i) => distToPlayer[i] === minDist);
-        g.dir = bestDirs[Math.floor(Math.random() * bestDirs.length)];
-      } else {
-        g.dir = validDirs[Math.floor(Math.random() * validDirs.length)];
+    // Interpolate toward target
+    if (g.x !== g.targetX || g.y !== g.targetY) {
+      g.moveProgress += GHOST_SPEED * deltaTime;
+      
+      if (g.moveProgress >= 1) {
+        g.x = g.targetX;
+        g.y = g.targetY;
+        g.moveProgress = 0;
       }
-      
-      const [dx, dy] = directions[g.dir];
-      g.x += dx;
-      g.y += dy;
-      
-      // Wraparound
-      if (g.x < 0) g.x = cols - 1;
-      if (g.x >= cols) g.x = 0;
     }
   }
   
@@ -291,6 +363,9 @@
         } else {
           player.x = 14;
           player.y = 17;
+          player.targetX = 14;
+          player.targetY = 17;
+          player.moveProgress = 0;
         }
         return;
       }
@@ -303,14 +378,11 @@
     }
   }
   
-  function update() {
+  function update(deltaTime) {
     if (gameOver || paused) return;
     
-    movePlayer();
-    
-    if (Math.random() < 0.5) {
-      ghosts.forEach(moveGhost);
-    }
+    movePlayer(deltaTime);
+    ghosts.forEach(g => moveGhost(g, deltaTime));
     
     checkCollision();
     checkWin();
@@ -351,8 +423,12 @@
     }
   }
   
-  function gameLoop() {
-    update();
+  function gameLoop(timestamp) {
+    // Calculate delta time in seconds
+    const deltaTime = Math.min((timestamp - lastTime) / 1000, 0.1); // Cap at 100ms to prevent large jumps
+    lastTime = timestamp;
+    
+    update(deltaTime);
     draw();
     requestAnimationFrame(gameLoop);
   }
@@ -374,13 +450,21 @@
       }
     }
     
-    player = { x: 14, y: 17, dir: 0, nextDir: 0 };
+    player = { 
+      x: 14, y: 17, 
+      dir: 0, nextDir: 0,
+      moveProgress: 0,
+      targetX: 14, targetY: 17
+    };
+    
     ghosts = [
-      { x: 13, y: 11, dir: 0, color: '#FF0000', inHouse: true, releaseTime: 1000 },
-      { x: 14, y: 11, dir: 0, color: '#FFB8FF', inHouse: true, releaseTime: 2000 },
-      { x: 15, y: 11, dir: 0, color: '#00FFFF', inHouse: true, releaseTime: 3000 }
+      { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#FF0000', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
+      { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#FFB8FF', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
+      { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#00FFFF', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
     ];
+    
     gameStartTime = Date.now();
+    lastTime = performance.now();
     score = 0;
     lives = 3;
     dotsEaten = 0;
