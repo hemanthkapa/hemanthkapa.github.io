@@ -15,7 +15,7 @@
   const activeGhosts = [];
   const occupiedEdges = new Set(); // Track which edge segments are occupied
   
-  function createPixelGhost(color, eyeDirection, showBubble) {
+  function createPixelGhost(color, shade, eyeDirection, showBubble) {
     const container = document.createElement('div');
     container.style.cssText = 'position:fixed;z-index:9999;opacity:0;';
     container.style.pointerEvents = 'auto';
@@ -86,13 +86,13 @@
             rect.setAttribute('fill', color);
             group.appendChild(rect);
           } else if (cell === 's') {
-            // Shading (darker)
+            // Shading (darker shade of main color)
             const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
             rect.setAttribute('x', x);
             rect.setAttribute('y', y);
             rect.setAttribute('width', 1);
             rect.setAttribute('height', 1);
-            rect.setAttribute('fill', '#9a9a9a');
+            rect.setAttribute('fill', shade);
             group.appendChild(rect);
           } else if (cell === '.') {
             // Eyes (solid dark ovals)
@@ -171,7 +171,8 @@
     return container;
   }
   
-  const ghostColors = ['#f5f5f0', '#c8d5c0', '#d4a89a', '#a8b5c7']; // off-white, sage, dusty terracotta, slate blue
+  const ghostColors = ['#7fa37a', '#c9765b', '#6f86a8', '#c9a43b']; // sage green, terracotta, slate blue, mustard
+  const ghostShades = ['#5d7d59', '#9e5640', '#50657f', '#9a7c26']; // darker shades for folds
   let isFirstGhost = true;
   let lastSpawnKey = null;
   
@@ -403,8 +404,10 @@
     const showBubble = !hasHintBubble && (isFirstGhost || Math.random() < 0.5);
     if (isFirstGhost) isFirstGhost = false;
     
-    const color = ghostColors[Math.floor(Math.random() * ghostColors.length)];
-    const ghost = createPixelGhost(color, positions.eyeDirection, showBubble);
+    const colorIndex = Math.floor(Math.random() * ghostColors.length);
+    const color = ghostColors[colorIndex];
+    const shade = ghostShades[colorIndex];
+    const ghost = createPixelGhost(color, shade, positions.eyeDirection, showBubble);
     
     if (showBubble) {
       ghost.dataset.hasBubble = 'true';
