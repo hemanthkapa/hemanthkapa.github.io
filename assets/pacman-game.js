@@ -167,30 +167,33 @@
       Math.PI            // 3: left
     ];
     
-    // Test: Draw a full yellow circle first
+    // Draw a full yellow circle
     ctx.fillStyle = '#FFD700';
     ctx.beginPath();
     ctx.arc(px, py, radius, 0, 2 * Math.PI);
     ctx.fill();
     
-    // Then cut out the mouth wedge by drawing white over it
-    if (mouthOpen) {
-      const baseAngle = baseAngles[player.dir];
-      const mouthHalf = 0.3 * Math.PI;
-      
-      ctx.fillStyle = '#fff';  // Use white to "erase" the mouth
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      ctx.arc(px, py, radius + 2, baseAngle - mouthHalf, baseAngle + mouthHalf);
-      ctx.lineTo(px, py);
-      ctx.closePath();
-      ctx.fill();
-    }
+    // Cut out the mouth wedge
+    const baseAngle = baseAngles[player.dir];
+    const mouthHalf = mouthOpen ? 0.3 * Math.PI : 0.05 * Math.PI;
     
-    // Debug: Draw a small red dot at player center to verify position
+    ctx.fillStyle = '#fff';  // White wedge for mouth
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.arc(px, py, radius + 2, baseAngle - mouthHalf, baseAngle + mouthHalf);
+    ctx.lineTo(px, py);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Debug mode: draw large red square
     if (window.location.search.includes('debug')) {
-      ctx.fillStyle = 'red';
-      ctx.fillRect(px - 2, py - 2, 4, 4);
+      ctx.fillStyle = 'rgba(255,0,0,0.5)';
+      ctx.fillRect(px - 15, py - 15, 30, 30);
+      
+      // Show position text
+      ctx.fillStyle = 'black';
+      ctx.font = '10px sans-serif';
+      ctx.fillText(`(${Math.round(drawX)},${Math.round(drawY)})`, px + 10, py);
     }
   }
   
