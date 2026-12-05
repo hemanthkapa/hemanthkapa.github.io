@@ -142,7 +142,11 @@
   }
   
   let mouthOpen = true;
-  setInterval(() => { mouthOpen = !mouthOpen; }, 150);
+  let walkFrame = 0;
+  setInterval(() => { 
+    mouthOpen = !mouthOpen;
+    walkFrame = 1 - walkFrame;
+  }, 150);
   
   function drawPlayer() {
     // Interpolate position for smooth movement
@@ -154,51 +158,71 @@
       drawY = player.y + (player.targetY - player.y) * player.moveProgress;
     }
     
-    const px = drawX * tileSize + tileSize/2;
-    const py = drawY * tileSize + tileSize/2;
-    const radius = tileSize * 0.8;  // Fill most of the tile (16px)
+    const px = drawX * tileSize;
+    const py = drawY * tileSize;
+    const gridSize = 10;
+    const pixelSize = Math.floor(tileSize * 0.9 / gridSize); // ~1.8px per logical pixel at tileSize=20
+    const offsetX = (tileSize - gridSize * pixelSize) / 2;
+    const offsetY = (tileSize - gridSize * pixelSize) / 2;
     
-    // Direction angles: directions = [[0,-1],[1,0],[0,1],[-1,0]] = up, right, down, left
-    // Map to base angle: right=0, down=PI/2, left=PI, up=3*PI/2
-    const baseAngles = [
-      3 * Math.PI / 2,  // 0: up
-      0,                 // 1: right
-      Math.PI / 2,       // 2: down
-      Math.PI            // 3: left
+    // Chunky pixel critter on 10x10 grid - square-ish blob with feet
+    // B=body, e=eyes, m=mouth, F=feet, O=outline
+    let body = [
+      '          ',
+      ' OOOOOOOO ',
+      'OBBBBBBBO ',
+      'OBBeesBBO ',  // eyes with space between
+      'OBBBBBBBBO',
+      'OBBmmmBBO ',  // mouth (when open)
+      'OBBBBBBBO ',
+      ' OOOOOOOO ',
+      ' FF    FF ',  // feet (alternating with walk cycle)
+      ' FF    FF '
     ];
     
-    // Draw original player character - small round critter
-    // Simple round body in muted teal
-    ctx.fillStyle = '#5a9ea0';
-    ctx.beginPath();
-    ctx.arc(px, py, radius, 0, 2 * Math.PI);
-    ctx.fill();
+    // Adjust eye position based on direction
+    if (player.dir === 0) { // up
+      body[3] = 'OBBeesBO  ';
+      body[2] = 'OBBeesBO  ';
+      body[3] = 'OBBBBBBBBO';
+    } else if (player.dir === 1) { // right
+      body[3] = 'OBBBBeesBO';
+    } else if (player.dir === 2) { // down
+      body[3] = 'OBBBBBBBBO';
+      body[5] = 'OBBeesBO  ';
+    } else if (player.dir === 3) { // left
+      body[3] = 'OBseeBBBO ';
+    }
     
-    // Two eyes looking in direction of movement
-    const eyeOffsets = [
-      { x1: -4, y1: -5, x2: 4, y2: -5 },   // up
-      { x1: 3, y1: -4, x2: 3, y2: 4 },     // right
-      { x1: -4, y1: 5, x2: 4, y2: 5 },     // down
-      { x1: -3, y1: -4, x2: -3, y2: 4 }    // left
-    ];
-    
-    const eyes = eyeOffsets[player.dir];
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(px + eyes.x1, py + eyes.y1, 3, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(px + eyes.x2, py + eyes.y2, 3, 0, 2 * Math.PI);
-    ctx.fill();
-    
-    // Pupils
-    ctx.fillStyle = '#1a1a1a';
-    ctx.beginPath();
-    ctx.arc(px + eyes.x1, py + eyes.y1, 1.5, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(px + eyes.x2, py + eyes.y2, 1.5, 0, 2 * Math.PI);
-    ctx.fill();
+    // Draw pixels
+    body.forEach((row, y) => {
+      row.split('').forEach((cell, x) => {
+        const cellX = px + offsetX + x * pixelSize;
+        const cellY = py + offsetY + y * pixelSize;
+        
+        if (cell === 'B') {
+          // Body - teal
+          ctx.fillStyle = '#5a9ea0';
+          ctx.fillRect(cellX, cellY, pixelSize, pixelSize);
+        } else if (cell === 'O') {
+          // Outline - dark ink
+          ctx.fillStyle = '#1a1a1a';
+          ctx.fillRect(cellX, cellY, pixelSize, pixelSize);
+        } else if (cell === 'e') {
+          // Eyes - dark
+          ctx.fillStyle = '#1a1a1a';
+          ctx.fillRect(cellX, cellY, pixelSize, pixelSize);
+        } else if (cell === 'm' && mouthOpen) {
+          // Mouth when open - dark
+          ctx.fillStyle = '#1a1a1a';
+          ctx.fillRect(cellX, cellY, pixelSize, pixelSize);
+        } else if (cell === 'F') {
+          // Feet - darker teal
+          ctx.fillStyle = '#3d7a7c';
+          ctx.fillRect(cellX, cellY, pixelSize, pixelSize);
+        }
+      });
+    });
   }
   
   function drawGhost(g) {
@@ -213,7 +237,7 @@
     
     const gx = drawX * tileSize;
     const gy = drawY * tileSize;
-    const pixelSize = tileSize / 16;
+    const pixelSize = Math.floor(tileSize * 0.9 / 16); // Match player size scaling
     
     // Bedsheet ghost sprite (simplified from home page)
     const body = [
