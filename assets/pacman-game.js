@@ -49,9 +49,9 @@
   };
   
   let ghosts = [
-    { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#FF0000', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
-    { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#FFB8FF', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
-    { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#00FFFF', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
+    { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#8b7d6b', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
+    { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#9a8c7e', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
+    { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#7a9ea0', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
   ];
   
   let gameStartTime = Date.now();
@@ -167,34 +167,38 @@
       Math.PI            // 3: left
     ];
     
-    // Draw a full yellow circle
-    ctx.fillStyle = '#FFD700';
+    // Draw original player character - small round critter
+    // Simple round body in muted teal
+    ctx.fillStyle = '#5a9ea0';
     ctx.beginPath();
     ctx.arc(px, py, radius, 0, 2 * Math.PI);
     ctx.fill();
     
-    // Cut out the mouth wedge
-    const baseAngle = baseAngles[player.dir];
-    const mouthHalf = mouthOpen ? 0.3 * Math.PI : 0.05 * Math.PI;
+    // Two eyes looking in direction of movement
+    const eyeOffsets = [
+      { x1: -4, y1: -5, x2: 4, y2: -5 },   // up
+      { x1: 3, y1: -4, x2: 3, y2: 4 },     // right
+      { x1: -4, y1: 5, x2: 4, y2: 5 },     // down
+      { x1: -3, y1: -4, x2: -3, y2: 4 }    // left
+    ];
     
-    ctx.fillStyle = '#fff';  // White wedge for mouth
+    const eyes = eyeOffsets[player.dir];
+    ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.arc(px, py, radius + 2, baseAngle - mouthHalf, baseAngle + mouthHalf);
-    ctx.lineTo(px, py);
-    ctx.closePath();
+    ctx.arc(px + eyes.x1, py + eyes.y1, 3, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px + eyes.x2, py + eyes.y2, 3, 0, 2 * Math.PI);
     ctx.fill();
     
-    // Debug mode: draw large red square
-    if (window.location.search.includes('debug')) {
-      ctx.fillStyle = 'rgba(255,0,0,0.5)';
-      ctx.fillRect(px - 15, py - 15, 30, 30);
-      
-      // Show position text
-      ctx.fillStyle = 'black';
-      ctx.font = '10px sans-serif';
-      ctx.fillText(`(${Math.round(drawX)},${Math.round(drawY)})`, px + 10, py);
-    }
+    // Pupils
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath();
+    ctx.arc(px + eyes.x1, py + eyes.y1, 1.5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px + eyes.x2, py + eyes.y2, 1.5, 0, 2 * Math.PI);
+    ctx.fill();
   }
   
   function drawGhost(g) {
@@ -207,55 +211,28 @@
       drawY = g.y + (g.targetY - g.y) * g.moveProgress;
     }
     
-    // Draw using same pixel-art style from home page
-    const gx = drawX * tileSize + (tileSize - 14) / 2;
-    const gy = drawY * tileSize + (tileSize - 14) / 2;
-    const pixelSize = 1;
+    const gx = drawX * tileSize + tileSize/2;
+    const gy = drawY * tileSize + tileSize/2;
+    const size = tileSize * 0.75;
     
-    // Ghost body pixels (simplified from home page ghosts)
-    const bodyRows = [
-      '    xxxxxx    ',
-      '  xxxxxxxxxx  ',
-      ' xxxxxxxxxxxx ',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxx  xxxx  xxx',
-      'xx    xx    xx'
-    ];
-    
+    // Draw original spook - simple diamond/kite shape with tail
     ctx.fillStyle = g.color;
-    bodyRows.forEach((row, y) => {
-      row.split('').forEach((cell, x) => {
-        if (cell === 'x') {
-          ctx.fillRect(gx + x * pixelSize, gy + y * pixelSize, pixelSize, pixelSize);
-        }
-      });
-    });
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - size/2);        // top
+    ctx.lineTo(gx + size/3, gy);        // right
+    ctx.lineTo(gx, gy + size/2);        // bottom
+    ctx.lineTo(gx - size/3, gy);        // left
+    ctx.closePath();
+    ctx.fill();
     
-    // Eyes (white)
-    ctx.fillStyle = 'white';
-    for (let dy = 0; dy < 5; dy++) {
-      for (let dx = 0; dx < 4; dx++) {
-        ctx.fillRect(gx + 2 + dx, gy + 4 + dy, pixelSize, pixelSize);
-        ctx.fillRect(gx + 9 + dx, gy + 4 + dy, pixelSize, pixelSize);
-      }
-    }
-    
-    // Pupils (blue)
-    ctx.fillStyle = '#0000ff';
-    for (let dy = 0; dy < 2; dy++) {
-      for (let dx = 0; dx < 2; dx++) {
-        ctx.fillRect(gx + 3 + dx, gy + 5 + dy, pixelSize, pixelSize);
-        ctx.fillRect(gx + 10 + dx, gy + 5 + dy, pixelSize, pixelSize);
-      }
-    }
+    // Two simple eyes
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath();
+    ctx.arc(gx - 3, gy - 2, 2, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(gx + 3, gy - 2, 2, 0, 2 * Math.PI);
+    ctx.fill();
   }
   
   function movePlayer(deltaTime) {
@@ -444,7 +421,7 @@
   
   function gameLoop(timestamp) {
     // Calculate delta time in seconds
-    const deltaTime = Math.min((timestamp - lastTime) / 1000, 0.1); // Cap at 100ms to prevent large jumps
+    const deltaTime = Math.max(0, Math.min((timestamp - lastTime) / 1000, 0.1)) || 0;
     lastTime = timestamp;
     
     update(deltaTime);
@@ -477,9 +454,9 @@
     };
     
     ghosts = [
-      { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#FF0000', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
-      { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#FFB8FF', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
-      { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#00FFFF', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
+      { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#8b7d6b', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
+      { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#9a8c7e', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
+      { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#7a9ea0', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
     ];
     
     gameStartTime = Date.now();
@@ -554,5 +531,5 @@
   
   // Start game loop
   reset();
-  gameLoop();
+  requestAnimationFrame(gameLoop);
 })();

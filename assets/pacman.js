@@ -18,151 +18,55 @@
   function createPixelGhost(color, eyeDirection, showBubble) {
     const container = document.createElement('div');
     container.style.cssText = 'position:fixed;z-index:9999;opacity:0;';
-    // All ghosts are clickable
+    // All creatures are clickable
     container.style.pointerEvents = 'auto';
     container.style.cursor = 'pointer';
     container.setAttribute('role', 'button');
     container.setAttribute('tabindex', '0');
-    container.setAttribute('aria-label', 'Play Pac-Man');
+    container.setAttribute('aria-label', 'Play Maze Chase');
     
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', spriteSize);
     svg.setAttribute('height', spriteSize);
     svg.setAttribute('viewBox', `0 0 ${gridSize} ${gridSize}`);
-    svg.setAttribute('shape-rendering', 'crispEdges');
-    svg.style.cssText = 'display:block;image-rendering:pixelated;image-rendering:crisp-edges;';
+    svg.style.cssText = 'display:block;';
     
-    // Original ghost body design
-    const bodyPixels = [
-      '    xxxxxx    ',
-      '  xxxxxxxxxx  ',
-      ' xxxxxxxxxxxx ',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxx  xxxx  xxx',
-      'xx    xx    xx'
-    ];
+    // Create original spook - simple diamond/kite shape
+    const spook = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    spook.setAttribute('points', '7,2 11,7 7,12 3,7'); // diamond shape centered
+    spook.setAttribute('fill', color);
+    svg.appendChild(spook);
     
-    const bodyPixels2 = [
-      '    xxxxxx    ',
-      '  xxxxxxxxxx  ',
-      ' xxxxxxxxxxxx ',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xxxxxxxxxxxxxx',
-      'xx  xxxx  xxxx',
-      '    xx  xx    '
-    ];
+    // Two simple eyes
+    const leftEye = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    const rightEye = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     
-    const group1 = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    const group2 = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    // Position eyes based on direction
+    let leftEyeX = 5, leftEyeY = 6;
+    let rightEyeX = 9, rightEyeY = 6;
     
-    function drawBody(group, pixels) {
-      pixels.forEach((row, y) => {
-        row.split('').forEach((cell, x) => {
-          if (cell === 'x') {
-            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-            rect.setAttribute('x', x);
-            rect.setAttribute('y', y);
-            rect.setAttribute('width', 1);
-            rect.setAttribute('height', 1);
-            rect.setAttribute('fill', color);
-            group.appendChild(rect);
-          }
-        });
-      });
+    if (eyeDirection === 'left') {
+      leftEyeX = 4; rightEyeX = 8;
+    } else if (eyeDirection === 'right') {
+      leftEyeX = 6; rightEyeX = 10;
+    } else if (eyeDirection === 'up') {
+      leftEyeY = 5; rightEyeY = 5;
+    } else if (eyeDirection === 'down') {
+      leftEyeY = 7; rightEyeY = 7;
     }
     
-    function drawEyes(group, direction) {
-      const leftEyeX = 2;
-      const rightEyeX = 9;
-      const eyeY = 4;
-      
-      for (let dy = 0; dy < 5; dy++) {
-        for (let dx = 0; dx < 4; dx++) {
-          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-          rect.setAttribute('x', leftEyeX + dx);
-          rect.setAttribute('y', eyeY + dy);
-          rect.setAttribute('width', 1);
-          rect.setAttribute('height', 1);
-          rect.setAttribute('fill', 'white');
-          group.appendChild(rect);
-        }
-      }
-      
-      for (let dy = 0; dy < 5; dy++) {
-        for (let dx = 0; dx < 4; dx++) {
-          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-          rect.setAttribute('x', rightEyeX + dx);
-          rect.setAttribute('y', eyeY + dy);
-          rect.setAttribute('width', 1);
-          rect.setAttribute('height', 1);
-          rect.setAttribute('fill', 'white');
-          group.appendChild(rect);
-        }
-      }
-      
-      let leftPupilX = leftEyeX + 1;
-      let leftPupilY = eyeY + 1;
-      let rightPupilX = rightEyeX + 1;
-      let rightPupilY = eyeY + 1;
-      
-      if (direction === 'left') {
-        leftPupilX = leftEyeX;
-        rightPupilX = rightEyeX;
-      } else if (direction === 'right') {
-        leftPupilX = leftEyeX + 2;
-        rightPupilX = rightEyeX + 2;
-      } else if (direction === 'up') {
-        leftPupilY = eyeY;
-        rightPupilY = eyeY;
-      } else if (direction === 'down') {
-        leftPupilY = eyeY + 2;
-        rightPupilY = eyeY + 2;
-      }
-      
-      for (let dy = 0; dy < 2; dy++) {
-        for (let dx = 0; dx < 2; dx++) {
-          const rect1 = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-          rect1.setAttribute('x', leftPupilX + dx);
-          rect1.setAttribute('y', leftPupilY + dy);
-          rect1.setAttribute('width', 1);
-          rect1.setAttribute('height', 1);
-          rect1.setAttribute('fill', '#0000ff');
-          group.appendChild(rect1);
-          
-          const rect2 = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-          rect2.setAttribute('x', rightPupilX + dx);
-          rect2.setAttribute('y', rightPupilY + dy);
-          rect2.setAttribute('width', 1);
-          rect2.setAttribute('height', 1);
-          rect2.setAttribute('fill', '#0000ff');
-          group.appendChild(rect2);
-        }
-      }
-    }
+    leftEye.setAttribute('cx', leftEyeX);
+    leftEye.setAttribute('cy', leftEyeY);
+    leftEye.setAttribute('r', '1.2');
+    leftEye.setAttribute('fill', '#1a1a1a');
+    svg.appendChild(leftEye);
     
-    drawBody(group1, bodyPixels);
-    drawEyes(group1, eyeDirection);
+    rightEye.setAttribute('cx', rightEyeX);
+    rightEye.setAttribute('cy', rightEyeY);
+    rightEye.setAttribute('r', '1.2');
+    rightEye.setAttribute('fill', '#1a1a1a');
+    svg.appendChild(rightEye);
     
-    drawBody(group2, bodyPixels2);
-    drawEyes(group2, eyeDirection);
-    
-    svg.appendChild(group1);
-    svg.appendChild(group2);
     container.appendChild(svg);
     
     // Add speech bubble hint if showBubble is true
@@ -193,20 +97,10 @@
       }, 300);
     }
     
-    group2.style.display = 'none';
-    let frame = 0;
-    const animInterval = setInterval(() => {
-      frame = 1 - frame;
-      group1.style.display = frame === 0 ? 'block' : 'none';
-      group2.style.display = frame === 1 ? 'block' : 'none';
-    }, 500);
-    
-    container.dataset.animInterval = animInterval;
-    
     return container;
   }
   
-  const ghostColors = ['#FF0000', '#FFB8FF', '#00FFFF', '#FFB852'];
+  const ghostColors = ['#8b7d6b', '#9a8c7e', '#7a9ea0', '#a89080'];
   let isFirstGhost = true;
   
   function getEdgePosition() {
@@ -397,7 +291,6 @@
       } else {
         ghost.style.opacity = '0';
         setTimeout(() => {
-          clearInterval(ghost.dataset.animInterval);
           document.body.removeChild(ghost);
           occupiedEdges.delete(edgeKey);
           const index = activeGhosts.indexOf(ghost);
@@ -463,7 +356,6 @@
   
   window.addEventListener('resize', () => {
     activeGhosts.forEach(ghost => {
-      clearInterval(ghost.dataset.animInterval);
       if (ghost.parentNode) {
         document.body.removeChild(ghost);
       }
