@@ -168,13 +168,14 @@
     ];
     
     const baseAngle = baseAngles[player.dir];
-    const mouthWidth = mouthOpen ? 0.25 * Math.PI : 0.05 * Math.PI;
+    const mouthHalf = mouthOpen ? 0.3 * Math.PI : 0.05 * Math.PI;
     
-    // Draw yellow body
+    // Draw yellow body - arc that skips the mouth wedge
     ctx.fillStyle = '#FFD700';
     ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.arc(px, py, radius, baseAngle + mouthWidth, baseAngle + 2 * Math.PI - mouthWidth);
+    ctx.moveTo(px, py);  // Start at center
+    ctx.arc(px, py, radius, baseAngle + mouthHalf, baseAngle - mouthHalf + 2 * Math.PI);
+    ctx.lineTo(px, py);  // Line back to center
     ctx.closePath();
     ctx.fill();
     
