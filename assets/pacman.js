@@ -173,64 +173,77 @@
   
   const ghostColors = ['#f5f5f0', '#c8d5c0', '#d4a89a', '#a8b5c7']; // off-white, sage, dusty terracotta, slate blue
   let isFirstGhost = true;
+  let lastSpawnKey = null;
   
   function getEdgePosition() {
-    const edge = Math.floor(Math.random() * 4);
     const w = window.innerWidth;
     const h = window.innerHeight;
     const inset = 8;
     
-    // Check if edge is occupied
-    const edgeKey = `edge-${edge}`;
-    if (occupiedEdges.has(edgeKey)) {
-      return null; // Edge occupied, try again later
-    }
+    // Pick random edge and position, but avoid last spawn
+    let edge, position;
+    let attempts = 0;
+    do {
+      edge = Math.floor(Math.random() * 4);
+      position = Math.floor(Math.random() * 100); // 0-99 for position variety
+      const spawnKey = `${edge}-${Math.floor(position / 20)}`; // Group into 5 zones per edge
+      
+      if (spawnKey !== lastSpawnKey && !occupiedEdges.has(`edge-${edge}`)) {
+        lastSpawnKey = spawnKey;
+        break;
+      }
+      attempts++;
+    } while (attempts < 20);
     
     let startPos, peekPos, endPos, rotation, eyeDirection;
     
     switch(edge) {
       case 0: // top
-        const topX1 = w * 0.2 + Math.random() * (w * 0.3);
-        const topX2 = w * 0.5 + Math.random() * (w * 0.3);
+        const topX1 = w * 0.1 + (position / 100) * (w * 0.8);
+        const glideDistX = (w * 0.3) + Math.random() * (w * 0.3); // Good glide distance
+        const topX2 = Math.random() < 0.5 ? topX1 + glideDistX : topX1 - glideDistX;
         eyeDirection = topX2 > topX1 ? 'right' : 'left';
         rotation = 180;
         
         startPos = { x: topX1, y: -spriteSize };
         peekPos = { x: topX1, y: inset };
-        endPos = { x: topX2, y: inset };
+        endPos = { x: Math.max(inset, Math.min(w - spriteSize - inset, topX2)), y: inset };
         break;
         
       case 1: // right
-        const rightY1 = h * 0.2 + Math.random() * (h * 0.3);
-        const rightY2 = h * 0.4 + Math.random() * (h * 0.4);
+        const rightY1 = h * 0.1 + (position / 100) * (h * 0.8);
+        const glideDistY1 = (h * 0.2) + Math.random() * (h * 0.4); // Good glide distance
+        const rightY2 = Math.random() < 0.5 ? rightY1 + glideDistY1 : rightY1 - glideDistY1;
         eyeDirection = 'left';
         rotation = 0;
         
         startPos = { x: w, y: rightY1 };
         peekPos = { x: w - spriteSize - inset, y: rightY1 };
-        endPos = { x: w - spriteSize - inset, y: rightY2 };
+        endPos = { x: w - spriteSize - inset, y: Math.max(inset, Math.min(h - spriteSize - inset, rightY2)) };
         break;
         
       case 2: // bottom
-        const botX1 = w * 0.2 + Math.random() * (w * 0.3);
-        const botX2 = w * 0.5 + Math.random() * (w * 0.3);
+        const botX1 = w * 0.1 + (position / 100) * (w * 0.8);
+        const glideDistX2 = (w * 0.3) + Math.random() * (w * 0.3); // Good glide distance
+        const botX2 = Math.random() < 0.5 ? botX1 + glideDistX2 : botX1 - glideDistX2;
         eyeDirection = botX2 > botX1 ? 'right' : 'left';
         rotation = 0;
         
         startPos = { x: botX1, y: h };
         peekPos = { x: botX1, y: h - spriteSize - inset };
-        endPos = { x: botX2, y: h - spriteSize - inset };
+        endPos = { x: Math.max(inset, Math.min(w - spriteSize - inset, botX2)), y: h - spriteSize - inset };
         break;
         
       case 3: // left
-        const leftY1 = h * 0.2 + Math.random() * (h * 0.3);
-        const leftY2 = h * 0.4 + Math.random() * (h * 0.4);
+        const leftY1 = h * 0.1 + (position / 100) * (h * 0.8);
+        const glideDistY2 = (h * 0.2) + Math.random() * (h * 0.4); // Good glide distance
+        const leftY2 = Math.random() < 0.5 ? leftY1 + glideDistY2 : leftY1 - glideDistY2;
         eyeDirection = 'right';
         rotation = 0;
         
         startPos = { x: -spriteSize, y: leftY1 };
         peekPos = { x: inset, y: leftY1 };
-        endPos = { x: inset, y: leftY2 };
+        endPos = { x: inset, y: Math.max(inset, Math.min(h - spriteSize - inset, leftY2)) };
         break;
     }
     

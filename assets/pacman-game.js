@@ -49,12 +49,12 @@
   };
   
   let ghosts = [
-    { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#f5f5f0', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
-    { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#c8d5c0', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
-    { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#d4a89a', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
+    { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#f5f5f0', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false, exitIndex: 0 },
+    { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#c8d5c0', inHouse: true, releaseTime: 2, moveProgress: 0, chaseMode: false, exitIndex: 1 },
+    { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#d4a89a', inHouse: true, releaseTime: 4, moveProgress: 0, chaseMode: true, exitIndex: 0 }
   ];
   
-  let gameStartTime = Date.now();
+  let elapsedGameTime = 0;
   let lastTime = performance.now();
   
   let score = 0;
@@ -318,19 +318,26 @@
   }
   
   function moveGhost(g, deltaTime) {
-    // Release from ghost house after delay
-    if (g.inHouse && Date.now() - gameStartTime > g.releaseTime) {
+    // Release from ghost house after elapsed time (pause-aware)
+    if (g.inHouse && elapsedGameTime > g.releaseTime) {
       g.inHouse = false;
-      g.targetY = 7; // Exit ghost house
-      g.y = g.targetY;
+      // Exit on real open tiles, alternating
+      const exits = [[12, 7], [15, 7]];
+      const exit = exits[g.exitIndex % exits.length];
+      g.x = exit[0];
+      g.y = exit[1];
+      g.targetX = exit[0];
+      g.targetY = exit[1];
+      g.moveProgress = 0;
+      g.dir = 1; // Start moving right
     }
     
     if (g.inHouse) return;
     
-    // Check if at target position
+    // Check if at target position (intersection or blocked)
     if (g.x === g.targetX && g.y === g.targetY) {
-      // Pick next direction
-      const validDirs = [];
+      // Find valid directions
+      let validDirs = [];
       for (let d = 0; d < 4; d++) {
         const [dx, dy] = directions[d];
         const nx = g.x + dx;
@@ -340,11 +347,22 @@
         }
       }
       
-      if (validDirs.length > 0) {
-        // Mix of chase and random behavior
-        // chaseMode ghosts: 40% chase, 60% random
-        // non-chaseMode ghosts: 15% chase, 85% random (mostly wander)
-        const chaseChance = g.chaseMode ? 0.4 : 0.15;
+      // Don't reverse unless it's the only option (avoid dithering)
+      const reverseDir = (g.dir + 2) % 4;
+      if (validDirs.length > 1) {
+        validDirs = validDirs.filter(d => d !== reverseDir);
+      }
+      
+      // If we can go straight, prefer that unless at an intersection
+      const straightAhead = validDirs.includes(g.dir);
+      const isIntersection = validDirs.length > 1;
+      
+      if (straightAhead && !isIntersection) {
+        // Keep going straight
+        g.dir = g.dir;
+      } else if (validDirs.length > 0) {
+        // At intersection or blocked - choose new direction
+        const chaseChance = g.chaseMode ? 0.5 : 0.3;
         
         if (Math.random() < chaseChance) {
           // Chase toward player
@@ -352,7 +370,7 @@
             const [dx, dy] = directions[d];
             const nx = g.x + dx;
             const ny = g.y + dy;
-            return Math.abs(nx - player.targetX) + Math.abs(ny - player.targetY);
+            return Math.abs(nx - player.x) + Math.abs(ny - player.y);
           });
           const minDist = Math.min(...distToPlayer);
           const bestDirs = validDirs.filter((d, i) => distToPlayer[i] === minDist);
@@ -361,16 +379,17 @@
           // Random wander
           g.dir = validDirs[Math.floor(Math.random() * validDirs.length)];
         }
-        
-        const [dx, dy] = directions[g.dir];
-        g.targetX = g.x + dx;
-        g.targetY = g.y + dy;
-        g.moveProgress = 0;
-        
-        // Wraparound target
-        if (g.targetX < 0) g.targetX = cols - 1;
-        if (g.targetX >= cols) g.targetX = 0;
       }
+      
+      // Set new target
+      const [dx, dy] = directions[g.dir];
+      g.targetX = g.x + dx;
+      g.targetY = g.y + dy;
+      g.moveProgress = 0;
+      
+      // Wraparound target
+      if (g.targetX < 0) g.targetX = cols - 1;
+      if (g.targetX >= cols) g.targetX = 0;
     }
     
     // Interpolate toward target
@@ -387,7 +406,21 @@
   
   function checkCollision() {
     for (const g of ghosts) {
-      if (g.x === player.x && g.y === player.y) {
+      if (g.inHouse) continue;
+      
+      // Get interpolated positions
+      const playerRealX = player.x + (player.targetX - player.x) * player.moveProgress;
+      const playerRealY = player.y + (player.targetY - player.y) * player.moveProgress;
+      const ghostRealX = g.x + (g.targetX - g.x) * g.moveProgress;
+      const ghostRealY = g.y + (g.targetY - g.y) * g.moveProgress;
+      
+      // Check distance (within 0.5 tile counts as collision)
+      const dist = Math.sqrt(
+        Math.pow(playerRealX - ghostRealX, 2) + 
+        Math.pow(playerRealY - ghostRealY, 2)
+      );
+      
+      if (dist < 0.5) {
         lives--;
         if (lives <= 0) {
           gameOver = true;
@@ -413,6 +446,9 @@
   
   function update(deltaTime) {
     if (gameOver || paused) return;
+    
+    // Track elapsed game time (pause-aware)
+    elapsedGameTime += deltaTime;
     
     movePlayer(deltaTime);
     ghosts.forEach(g => moveGhost(g, deltaTime));
@@ -491,12 +527,12 @@
     };
     
     ghosts = [
-      { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#f5f5f0', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false },
-      { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#c8d5c0', inHouse: true, releaseTime: 4000, moveProgress: 0, chaseMode: false },
-      { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#d4a89a', inHouse: true, releaseTime: 8000, moveProgress: 0, chaseMode: true }
+      { x: 13, y: 11, targetX: 13, targetY: 11, dir: 0, color: '#f5f5f0', inHouse: true, releaseTime: 0, moveProgress: 0, chaseMode: false, exitIndex: 0 },
+      { x: 14, y: 11, targetX: 14, targetY: 11, dir: 0, color: '#c8d5c0', inHouse: true, releaseTime: 2, moveProgress: 0, chaseMode: false, exitIndex: 1 },
+      { x: 15, y: 11, targetX: 15, targetY: 11, dir: 0, color: '#d4a89a', inHouse: true, releaseTime: 4, moveProgress: 0, chaseMode: true, exitIndex: 0 }
     ];
     
-    gameStartTime = Date.now();
+    elapsedGameTime = 0;
     lastTime = performance.now();
     score = 0;
     lives = 3;
