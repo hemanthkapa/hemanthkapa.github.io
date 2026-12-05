@@ -15,16 +15,15 @@
   const activeGhosts = [];
   const occupiedEdges = new Set(); // Track which edge segments are occupied
   
-  function createPixelGhost(color, eyeDirection, isClickable) {
+  function createPixelGhost(color, eyeDirection, showBubble) {
     const container = document.createElement('div');
     container.style.cssText = 'position:fixed;z-index:9999;opacity:0;';
-    container.style.pointerEvents = isClickable ? 'auto' : 'none';
-    if (isClickable) {
-      container.style.cursor = 'pointer';
-      container.setAttribute('role', 'button');
-      container.setAttribute('tabindex', '0');
-      container.setAttribute('aria-label', 'Play Pac-Man');
-    }
+    // All ghosts are clickable
+    container.style.pointerEvents = 'auto';
+    container.style.cursor = 'pointer';
+    container.setAttribute('role', 'button');
+    container.setAttribute('tabindex', '0');
+    container.setAttribute('aria-label', 'Play Pac-Man');
     
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', spriteSize);
@@ -166,8 +165,8 @@
     svg.appendChild(group2);
     container.appendChild(svg);
     
-    // Add speech bubble if clickable
-    if (isClickable) {
+    // Add speech bubble hint if showBubble is true
+    if (showBubble) {
       const bubble = document.createElement('div');
       bubble.style.cssText = `
         position:absolute;
@@ -264,7 +263,7 @@
     return { startPos, peekPos, endPos, rotation, eyeDirection, edge };
   }
   
-  function animateGhost(ghost, positions, isClickable) {
+  function animateGhost(ghost, positions) {
     const { startPos, peekPos, endPos, rotation, edge } = positions;
     const edgeKey = `edge-${edge}`;
     
@@ -282,7 +281,7 @@
       ghost.style.transformOrigin = 'center center';
     }
     
-    // Position speech bubble if clickable - always on page-interior side
+    // Position speech bubble hint if present - always on page-interior side
     const bubble = ghost.querySelector('.speech-bubble');
     if (bubble) {
       // Always keep text upright and readable
@@ -320,24 +319,22 @@
     let pausedAt = 0;
     let pausedProgress = 0;
     
-    // Pause on hover for clickable ghost
-    if (isClickable) {
-      ghost.addEventListener('mouseenter', () => {
-        if (!isPaused && Date.now() - startTime > peekInDuration + lingerDuration) {
-          isPaused = true;
-          pausedAt = Date.now();
-          pausedProgress = (pausedAt - startTime) / totalDuration;
-        }
-      });
-      
-      ghost.addEventListener('mouseleave', () => {
-        if (isPaused) {
-          const pauseDuration = Date.now() - pausedAt;
-          startTime = Date.now() - pausedProgress * totalDuration;
-          isPaused = false;
-        }
-      });
-    }
+    // All ghosts pause on hover
+    ghost.addEventListener('mouseenter', () => {
+      if (!isPaused && Date.now() - startTime > peekInDuration + lingerDuration) {
+        isPaused = true;
+        pausedAt = Date.now();
+        pausedProgress = (pausedAt - startTime) / totalDuration;
+      }
+    });
+    
+    ghost.addEventListener('mouseleave', () => {
+      if (isPaused) {
+        const pauseDuration = Date.now() - pausedAt;
+        startTime = Date.now() - pausedProgress * totalDuration;
+        isPaused = false;
+      }
+    });
     
     function update() {
       if (isPaused) {
@@ -415,30 +412,32 @@
       return;
     }
     
-    // 20% chance of being clickable if no other clickable ghost exists
-    const hasClickableGhost = activeGhosts.some(g => g.dataset.clickable === 'true');
-    const isClickable = !hasClickableGhost && Math.random() < 0.2;
+    // 20% chance of showing hint bubble if no other ghost has bubble
+    const hasHintBubble = activeGhosts.some(g => g.dataset.hasBubble === 'true');
+    const showBubble = !hasHintBubble && Math.random() < 0.2;
     
     const color = ghostColors[Math.floor(Math.random() * ghostColors.length)];
-    const ghost = createPixelGhost(color, positions.eyeDirection, isClickable);
+    const ghost = createPixelGhost(color, positions.eyeDirection, showBubble);
     
-    if (isClickable) {
-      ghost.dataset.clickable = 'true';
-      ghost.addEventListener('click', () => {
-        window.open('https://www.google.com/logos/2010/pacman10-i.html', '_blank', 'noopener');
-      });
-      ghost.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          window.open('https://www.google.com/logos/2010/pacman10-i.html', '_blank', 'noopener');
-        }
-      });
+    if (showBubble) {
+      ghost.dataset.hasBubble = 'true';
     }
+    
+    // All ghosts are clickable and open Pac-Man
+    ghost.addEventListener('click', () => {
+      window.open('https://www.google.com/logos/2010/pacman10-i.html', '_blank', 'noopener');
+    });
+    ghost.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        window.open('https://www.google.com/logos/2010/pacman10-i.html', '_blank', 'noopener');
+      }
+    });
     
     document.body.appendChild(ghost);
     activeGhosts.push(ghost);
     
-    animateGhost(ghost, positions, isClickable);
+    animateGhost(ghost, positions);
     
     // Staggered spawn times
     const nextDelay = 3000 + Math.random() * 7000;
