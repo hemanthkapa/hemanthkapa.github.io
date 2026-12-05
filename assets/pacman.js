@@ -207,7 +207,6 @@
   }
   
   const ghostColors = ['#FF0000', '#FFB8FF', '#00FFFF', '#FFB852'];
-  const activeGhosts = [];
   let isFirstGhost = true;
   
   function getEdgePosition() {
