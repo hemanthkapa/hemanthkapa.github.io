@@ -194,20 +194,31 @@
   }
   
   function spawnCreature() {
-    if (activeCreatures.length >= maxCreatures) return;
-    const positions = getEdgePosition();
-    if (!positions) { setTimeout(spawnCreature, 2000); return; }
-    const hasHintBubble = activeCreatures.some(c => c.dataset.hasBubble === 'true');
-    const showBubble = !hasHintBubble && (isFirstCreature || Math.random() < 0.5);
-    if (isFirstCreature) isFirstCreature = false;
-    const creatureType = creatures[Math.floor(Math.random() * creatures.length)];
-    const creature = createCreature(creatureType, showBubble);
-    if (showBubble) creature.dataset.hasBubble = 'true';
-    creature.addEventListener('click', () => { window.location.href = 'pacman.html'; });
-    creature.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.location.href = 'pacman.html'; } });
-    document.body.appendChild(creature); activeCreatures.push(creature);
-    animateCreature(creature, creatureType, positions);
-    setTimeout(spawnCreature, 3000 + Math.random() * 4000);
+    // Skip if page is hidden (background tab)
+    if (document.hidden) {
+      setTimeout(spawnCreature, 5000 + Math.random() * 4000);
+      return;
+    }
+    
+    // Only spawn if below max, but always reschedule
+    if (activeCreatures.length < maxCreatures) {
+      const positions = getEdgePosition();
+      if (positions) {
+        const hasHintBubble = activeCreatures.some(c => c.dataset.hasBubble === 'true');
+        const showBubble = !hasHintBubble && (isFirstCreature || Math.random() < 0.5);
+        if (isFirstCreature) isFirstCreature = false;
+        const creatureType = creatures[Math.floor(Math.random() * creatures.length)];
+        const creature = createCreature(creatureType, showBubble);
+        if (showBubble) creature.dataset.hasBubble = 'true';
+        creature.addEventListener('click', () => { window.location.href = 'pacman.html'; });
+        creature.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.location.href = 'pacman.html'; } });
+        document.body.appendChild(creature); activeCreatures.push(creature);
+        animateCreature(creature, creatureType, positions);
+      }
+    }
+    
+    // Always reschedule: 5-9s for steady pace, aiming for 1-2 on screen most of the time
+    setTimeout(spawnCreature, 5000 + Math.random() * 4000);
   }
   setTimeout(spawnCreature, 1000 + Math.random() * 2000);
 })();
