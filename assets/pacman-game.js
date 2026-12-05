@@ -42,10 +42,10 @@
   const GHOST_SPEED = 4.5;  // 4-5 tiles/sec (70% of player)
   
   let player = { 
-    x: 14, y: 17, 
-    dir: 0, nextDir: 0,
+    x: 14, y: 16, 
+    dir: 1, nextDir: 1,
     moveProgress: 0,
-    targetX: 14, targetY: 17
+    targetX: 14, targetY: 16
   };
   
   let ghosts = [
@@ -158,25 +158,24 @@
     
     const px = drawX * tileSize + tileSize/2;
     const py = drawY * tileSize + tileSize/2;
-    const radius = tileSize/2 - 2;
+    const radius = tileSize/2 - 1;
     
-    // Mouth direction based on player direction
-    const mouthAngles = [
-      [0.7, 5.6],  // up
-      [0.2, 1.8],  // right
-      [2.7, 3.6],  // down
-      [3.9, 5.4]   // left
+    // Direction angles: directions = [[0,-1],[1,0],[0,1],[-1,0]] = up, right, down, left
+    // Map to base angle: right=0, down=PI/2, left=PI, up=3*PI/2
+    const baseAngles = [
+      3 * Math.PI / 2,  // 0: up
+      0,                 // 1: right
+      Math.PI / 2,       // 2: down
+      Math.PI            // 3: left
     ];
     
-    const [startAngle, endAngle] = mouthAngles[player.dir];
+    const baseAngle = baseAngles[player.dir];
+    const mouthWidth = mouthOpen ? 0.25 * Math.PI : 0.05 * Math.PI;
     
     ctx.beginPath();
-    if (mouthOpen) {
-      ctx.arc(px, py, radius, startAngle, endAngle);
-      ctx.lineTo(px, py);
-    } else {
-      ctx.arc(px, py, radius, 0, Math.PI * 2);
-    }
+    ctx.moveTo(px, py);
+    ctx.arc(px, py, radius, baseAngle + mouthWidth, baseAngle + 2 * Math.PI - mouthWidth);
+    ctx.closePath();
     ctx.fill();
   }
   
@@ -362,10 +361,12 @@
           gameOver = true;
         } else {
           player.x = 14;
-          player.y = 17;
+          player.y = 16;
           player.targetX = 14;
-          player.targetY = 17;
+          player.targetY = 16;
           player.moveProgress = 0;
+          player.dir = 1;
+          player.nextDir = 1;
         }
         return;
       }
@@ -451,10 +452,10 @@
     }
     
     player = { 
-      x: 14, y: 17, 
-      dir: 0, nextDir: 0,
+      x: 14, y: 16, 
+      dir: 1, nextDir: 1,
       moveProgress: 0,
-      targetX: 14, targetY: 17
+      targetX: 14, targetY: 16
     };
     
     ghosts = [
