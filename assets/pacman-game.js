@@ -156,7 +156,7 @@
     
     const px = drawX * tileSize + tileSize/2;
     const py = drawY * tileSize + tileSize/2;
-    const radius = tileSize/2 - 1;
+    const radius = tileSize * 0.8;  // Fill most of the tile (16px)
     
     // Direction angles: directions = [[0,-1],[1,0],[0,1],[-1,0]] = up, right, down, left
     // Map to base angle: right=0, down=PI/2, left=PI, up=3*PI/2
