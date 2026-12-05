@@ -42,9 +42,22 @@
         nav a:hover {
             text-decoration: underline;
         }
+        .portrait {
+            width: 200px;
+            height: auto;
+            border-radius: 8px;
+            margin: 0 auto 2rem;
+            display: block;
+        }
+        @media (max-width: 600px) {
+            .portrait {
+                width: 160px;
+            }
+        }
     </style>
 </head>
 <body>
+    <img src="assets/hemanth-portrait.jpg" alt="Hemanth Kapa" class="portrait">
     <h1 id="name">Hemanth Kapa</h1>
     <p>I mainly live in Carlisle, PA.</p>
     <nav>
