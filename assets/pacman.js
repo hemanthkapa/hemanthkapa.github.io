@@ -147,41 +147,67 @@
     const edge = Math.floor(Math.random() * 4); // 0=top, 1=right, 2=bottom, 3=left
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const peekAmount = spriteSize * 0.4; // Only peek in slightly
+    const inset = 8; // Few pixels inset from edge when fully visible
     
-    let startPos, endPos, rotation;
+    let startPos, peekPos, endPos, flipH = false;
     
     switch(edge) {
       case 0: // top - slides horizontally
-        startPos = { x: Math.random() * (w * 0.3), y: -spriteSize + peekAmount };
-        endPos = { x: w - Math.random() * (w * 0.3), y: -spriteSize + peekAmount };
-        rotation = 0;
+        const topX1 = Math.random() * (w * 0.3);
+        const topX2 = w - Math.random() * (w * 0.3);
+        flipH = topX2 < topX1; // Flip to face travel direction
+        
+        startPos = { x: topX1, y: -spriteSize };
+        peekPos = { x: topX1, y: inset };
+        endPos = { x: topX2, y: inset };
         break;
+        
       case 1: // right - slides vertically
-        startPos = { x: w - peekAmount, y: Math.random() * (h * 0.3) };
-        endPos = { x: w - peekAmount, y: h - Math.random() * (h * 0.3) };
-        rotation = -90;
+        const rightY1 = Math.random() * (h * 0.3);
+        const rightY2 = h - Math.random() * (h * 0.3);
+        flipH = rightY2 < rightY1;
+        
+        startPos = { x: w, y: rightY1 };
+        peekPos = { x: w - spriteSize - inset, y: rightY1 };
+        endPos = { x: w - spriteSize - inset, y: rightY2 };
         break;
+        
       case 2: // bottom - slides horizontally
-        startPos = { x: Math.random() * (w * 0.3), y: h - peekAmount };
-        endPos = { x: w - Math.random() * (w * 0.3), y: h - peekAmount };
-        rotation = 180;
+        const botX1 = Math.random() * (w * 0.3);
+        const botX2 = w - Math.random() * (w * 0.3);
+        flipH = botX2 < botX1;
+        
+        startPos = { x: botX1, y: h };
+        peekPos = { x: botX1, y: h - spriteSize - inset };
+        endPos = { x: botX2, y: h - spriteSize - inset };
         break;
+        
       case 3: // left - slides vertically
-        startPos = { x: -spriteSize + peekAmount, y: Math.random() * (h * 0.3) };
-        endPos = { x: -spriteSize + peekAmount, y: h - Math.random() * (h * 0.3) };
-        rotation = 90;
+        const leftY1 = Math.random() * (h * 0.3);
+        const leftY2 = h - Math.random() * (h * 0.3);
+        flipH = leftY2 < leftY1;
+        
+        startPos = { x: -spriteSize, y: leftY1 };
+        peekPos = { x: inset, y: leftY1 };
+        endPos = { x: inset, y: leftY2 };
         break;
     }
     
-    return { startPos, endPos, rotation, edge };
+    return { startPos, peekPos, endPos, flipH };
   }
   
   function animateGhost(ghost, positions) {
-    const { startPos, endPos, rotation } = positions;
-    const duration = 4000 + Math.random() * 3000;
+    const { startPos, peekPos, endPos, flipH } = positions;
+    const peekInDuration = 800;
+    const glideDuration = 4000 + Math.random() * 3000;
+    const peekOutDuration = 800;
+    const totalDuration = peekInDuration + glideDuration + peekOutDuration;
     
-    ghost.style.transform = `rotate(${rotation}deg)`;
+    // Apply horizontal flip if needed
+    if (flipH) {
+      ghost.style.transform = 'scaleX(-1)';
+    }
+    
     ghost.style.left = startPos.x + 'px';
     ghost.style.top = startPos.y + 'px';
     
@@ -189,24 +215,40 @@
     
     function update() {
       const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / duration, 1);
+      const progress = Math.min(elapsed / totalDuration, 1);
       
-      // Ease in-out
-      const eased = progress < 0.5 
-        ? 2 * progress * progress 
-        : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+      let currentX, currentY, opacity;
       
-      ghost.style.left = (startPos.x + (endPos.x - startPos.x) * eased) + 'px';
-      ghost.style.top = (startPos.y + (endPos.y - startPos.y) * eased) + 'px';
-      
-      // Fade in then out
-      if (progress < 0.2) {
-        ghost.style.opacity = (progress / 0.2).toString();
-      } else if (progress > 0.8) {
-        ghost.style.opacity = ((1 - progress) / 0.2).toString();
+      if (elapsed < peekInDuration) {
+        // Peek in phase
+        const peekProgress = elapsed / peekInDuration;
+        currentX = startPos.x + (peekPos.x - startPos.x) * peekProgress;
+        currentY = startPos.y + (peekPos.y - startPos.y) * peekProgress;
+        opacity = peekProgress;
+      } else if (elapsed < peekInDuration + glideDuration) {
+        // Glide along edge phase
+        const glideProgress = (elapsed - peekInDuration) / glideDuration;
+        const eased = glideProgress < 0.5 
+          ? 2 * glideProgress * glideProgress 
+          : 1 - Math.pow(-2 * glideProgress + 2, 2) / 2;
+        
+        currentX = peekPos.x + (endPos.x - peekPos.x) * eased;
+        currentY = peekPos.y + (endPos.y - peekPos.y) * eased;
+        opacity = 1;
       } else {
-        ghost.style.opacity = '1';
+        // Peek out phase
+        const peekOutProgress = (elapsed - peekInDuration - glideDuration) / peekOutDuration;
+        const hideX = endPos.x + (startPos.x - endPos.x) * 0.3;
+        const hideY = endPos.y + (startPos.y - endPos.y) * 0.3;
+        
+        currentX = endPos.x + (hideX - endPos.x) * peekOutProgress;
+        currentY = endPos.y + (hideY - endPos.y) * peekOutProgress;
+        opacity = 1 - peekOutProgress;
       }
+      
+      ghost.style.left = currentX + 'px';
+      ghost.style.top = currentY + 'px';
+      ghost.style.opacity = opacity.toString();
       
       if (progress < 1) {
         requestAnimationFrame(update);
