@@ -68,6 +68,25 @@
         nav a:hover {
             text-decoration: underline;
         }
+        figure.chladni-figure {
+            margin: 3rem auto 0;
+            text-align: center;
+            max-width: 200px;
+        }
+        figure.chladni-figure img {
+            width: 100%;
+            height: auto;
+            max-height: 480px;
+            object-fit: contain;
+            opacity: 0.92;
+        }
+        figure.chladni-figure figcaption {
+            margin-top: 0.75rem;
+            font-size: 0.8rem;
+            color: #666;
+            font-style: italic;
+            line-height: 1.4;
+        }
         @media (max-width: 600px) {
             .container {
                 flex-direction: column;
@@ -78,6 +97,13 @@
             }
             .portrait {
                 width: 220px;
+            }
+            figure.chladni-figure {
+                max-width: 160px;
+                margin-top: 2rem;
+            }
+            figure.chladni-figure img {
+                max-height: 360px;
             }
         }
     </style>
@@ -102,6 +128,14 @@
             <blockquote>"Rather than love, than money, than fame, give me truth." — Thoreau</blockquote>
         </div>
     </div>
+    <figure class="chladni-figure">
+        <img src="assets/chladni-tangerine.png" 
+             alt="Chladni plate patterns generated from Tangerine by Led Zeppelin"
+             width="549"
+             height="2122"
+             loading="lazy">
+        <figcaption>Tangerine — Led Zeppelin, on a Chladni plate simulator</figcaption>
+    </figure>
     <script>
         (function () {
             var nameEl = document.getElementById('name');
