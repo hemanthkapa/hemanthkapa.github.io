@@ -57,7 +57,7 @@
 
     <p>Years later, for some reason, I decided to try teaching a small model to draw them.</p>
 
-    <p>I had been looking at <a href="https://madpanch.com/work/continuous-line-art/">Madhavan Panchangam’s work on training a model to draw continuous line art</a> and wondered if I could do something similar with chikku muggulu, where a line weaves around a grid of dots. I had seen my mom draw these in front of our house so many times growing up, but when I sat down to figure out how to teach a model to draw them, I realized I didn't really know how to go about it myself.</p>
+    <p>I had been looking at <a href="https://madpanch.com/work/continuous-line-art/">Madhavan Panchangam’s work on training a model to draw continuous line art</a> and wondered if I could do something similar with chukkala muggulu, where a line weaves around a grid of dots. I had seen my mom draw these in front of our house so many times growing up, but when I sat down to figure out how to teach a model to draw them, I realized I didn't really know how to go about it myself.</p>
 
     <h2>Pretty, but not muggulu</h2>
     <p>I initially tried asking a GPT image model for a bunch of muggulu. Some of the drawings actually looked like muggulu, but when I started following the lines, I noticed that some dots were left out, and in many cases, I couldn't tell where a line started or ended.</p>
@@ -68,7 +68,7 @@
     </figure>
 
     <h2>Gates and walls</h2>
-    <p>For this experiment, I decided to work with a few rules. Every dot had to be surrounded by the line, no part of the line could be retraced, and I should be able to follow the entire drawing without lifting my pen and end up where I started. Of course, not all chikku muggulu are drawn using a single line. I chose this restriction because it gave me something I could computationally check. There is also a lot more to the practice of drawing muggulu, especially in Indian households, which I enjoyed reading about in <a href="https://www.sahapedia.org/kolam-floor-art-of-tamil-nadu">Sahapedia’s account of kolam</a>.</p>
+    <p>For this experiment, I decided to work with a few rules. Every dot had to be surrounded by the line, no part of the line could be retraced, and I should be able to follow the entire drawing without lifting my pen and end up where I started. Of course, not all chukkala muggulu are drawn using a single line. I chose this restriction because it gave me something I could computationally check. There is also a lot more to the practice of drawing muggulu, especially in Indian households, which I enjoyed reading about in <a href="https://www.sahapedia.org/kolam-floor-art-of-tamil-nadu">Sahapedia’s account of kolam</a>.</p>
 
     <p>My first approach was to place what I call a gate between every pair of neighboring dots. Think of a gate as a small wall between two neighboring dots. If I leave the gate open, the line can pass through, and if I close it, the line turns back around the dot. So even with the same arrangement of dots, I can draw different muggulu just by changing which gates are open. What was nice about this was that I could now write a program to follow the lines and check if the entire muggu was made up of a single loop.</p>
 
